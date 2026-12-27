@@ -167,6 +167,18 @@ static std::string compute(const std::string& kind, const std::string& input) {
     }
     return out;
   }
+  if (kind == "fine") {
+    Bytes in = bytes(input);
+    Reply r;
+    r.parseContents(in.data(), in.size());
+    Fine f;
+    readFine(r, f);
+    std::string out;
+    for (int32_t v : {f.centiseconds, f.decimetres}) {
+      out += (out.empty() ? "" : " ") + (v == UNKNOWN ? std::string("-") : std::to_string(v));
+    }
+    return out;
+  }
   if (kind == "notification") return notification(input);
   if (kind == "units" || kind == "terminate" || kind == "just_row") {
     Contents out;

@@ -128,13 +128,26 @@ raise an error before anything is sent.
 
 **[p. 50-51]** The split causes most refusals: it cannot exceed the goal, nor cut it in
 more than 50 parts. A 200 m sprint with the usual 500 m split is refused with error 65.
-Send a split with every goal.
+
+**The monitor remembers the split** from one workout to the next, RESET included. After
+2000 m with 500 m splits, a goal of 200 m sent alone is refused with error 65, and
+nothing in your frame explains it **[shared]**. Send a split with every goal.
 
 ## After the command
 
 The reply to a screen command says that it was received. The screen itself is drawn by
 another task, two to five times a second: wait a second, or read GET_SCREEN_STATUS
 (`86` inside a wrapper) until it returns 0 **[p. 65]**.
+
+On the public route, the monitor still shows the previous goal about 850 ms after
+GO_IN_USE **[shared]**. To be sure that the new one was taken, read the
+[fine distance](commands.md#time-to-the-hundredth-distance-to-the-decimetre) for up to
+two seconds: before the first stroke, it must equal the goal. It may not: a session
+already started can leave its distance behind. 500 m programmed after 73 m rowed left
+427 m to go **[shared]**.
+
+The clock starts at the **first stroke**, not at GO_IN_USE **[shared]**. A time that stays
+at zero is not a fault.
 
 ## Terminate
 

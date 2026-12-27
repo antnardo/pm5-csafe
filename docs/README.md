@@ -30,6 +30,7 @@ Each fact carries its proof:
 | **[p. 12]** | written in the official CSAFE document, revision 0.31, on that page |
 | **[BLE p. 7]** | written in the official Bluetooth document, revision 1.30 |
 | **[real]** | seen by us on a real PM5. The firmware version was not recorded |
+| **[shared]** | seen on real PM5s by another team, over USB, firmware 506 and 878, autumn 2026. They agreed to its publication; we have not repeated it |
 | **[simulator]** | seen by us between our program and a simulated PM5 only |
 | **[assumed]** | our reading, or that of another project. Check it on your monitor |
 
@@ -41,10 +42,14 @@ Seen by us on real PM5 monitors: scanning and connecting over Bluetooth, the row
 notifications (0x0031, 0x0032, 0x0033, 0x0036), subscribing to the CSAFE reply
 characteristic, and the raw frame it holds after a command.
 
+Seen by another team on two to four PM5 monitors, over USB **[shared]**: the public route
+of workouts and its refusals, the reset and the states that refuse it, the units of the
+pace, fine measurements.
+
 **Never seen by us on a real PM5**: everything over USB, programming a workout by either
 route, changing the display units, frames in several writes, replies in several
 notifications, and bit 7 of the status over Bluetooth. That part follows the documents
-and runs against our simulators.
+and the shared facts, and this code has only run against our simulators.
 
 Reports from real monitors are the most useful contribution to this project: the bytes
 sent, the bytes received, the model and the firmware version.

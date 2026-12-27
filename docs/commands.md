@@ -61,7 +61,7 @@ F3 02           checksum F2, stuffed
 F2              stop
 ```
 
-**A write** returns its code alone, with *no* byte count **[p. 85-98]**:
+**A write** returns its code alone, with *no* byte count **[p. 85-98] [shared]**:
 
 ```text
 > F1 21 03 D0 07 24 1A 07 05 05 80 F4 01 00 00 24 02 00 00 9F F2
@@ -81,7 +81,7 @@ a code below `80` is an acknowledgement and stands alone, except a wrapper, whic
 byte count.
 
 **A state command** (`81` to `88`), GET_STATUS and a refusal return the status alone
-**[p. 63]**, for refusals **[assumed]**.
+**[p. 63]**, for refusals **[shared]**.
 
 **An unknown command** is skipped, and the following ones are processed **[p. 10]**. So
 check that each answer you need is there: absence is not zero.
@@ -104,6 +104,8 @@ check that each answer you need is there: absence is not zero.
 | `B4` | GET_POWER | 2 bytes, unit |
 | `20` `21` `23` | SET_TIME_GOAL, SET_DISTANCE_GOAL, SET_CALORIE_GOAL | see [workouts](workouts.md) |
 | `24` | SET_PROGRAM | `00 00`: the workout just configured |
+| `1A` + `A0` | GET_WORK_TIME | 5 bytes, see below |
+| `1A` + `A3` | GET_WORK_DISTANCE | 5 bytes, see below |
 | `1A` + `C9` | GET_ERROR_VALUE | 2 bytes: why the last frame was refused |
 
 The complete list is on pages 51 to 55 of the official document.
@@ -113,10 +115,34 @@ The complete list is on pages 51 to 55 of the official document.
 The document shows `21` for kilometres and `58` for watts **[p. 86]**. `24` for metres
 comes from other projects, and is what this library sends **[assumed]**.
 
-GET_PACE is in seconds per **kilometre**, not per 500 m: the document does not say it,
-the source of ErgCompetePM does **[assumed]**. 2:00 per 500 m arrives as 240. The
-Bluetooth notification 0x0032, on the contrary, is in hundredths of a second per 500 m
+GET_PACE is in seconds per **kilometre**, not per 500 m, with the unit code `39`. The
+document does not say it. Checked against the power within 0.4 %: 47 W came with 196 s per
+500 m **[shared]**. 2:00 per 500 m arrives as 240. The Bluetooth notification 0x0032, on the contrary, is in hundredths of a second per 500 m
 **[p. 18]**.
 
 To check a pace against a power: `watts = 2.8 / pace³`, with the pace in seconds per
 metre **[p. 117]**. At 2:00 per 500 m, pace = 0.24 and the power is 203 W.
+
+## Time to the hundredth, distance to the decimetre
+
+GET_TIME gives whole seconds and GET_DISTANCE whole metres. The public wrapper does
+better, without authentication:
+
+```text
+> F1 1A 02 A0 A3 1B F2
+< F1 81 1A 0E A0 05 80 0C 00 00 61 A3 05 AE 01 00 00 03 D7 F2
+
+1A 0E                   public wrapper, 14 bytes inside
+A0 05                   GET_WORK_TIME, 5 bytes
+80 0C 00 00  61         00000C80 = 3200, plus 61 = 97: 3297 hundredths, 32.97 s
+A3 05                   GET_WORK_DISTANCE, 5 bytes
+AE 01 00 00  03         000001AE = 430, plus 3: 433 tenths, 43.3 m
+```
+
+The first four bytes move only with whole seconds and whole metres. **Add the fifth**, or
+the fraction is lost **[shared]**. Inside a proprietary wrapper the same commands return
+four bytes, high byte first **[p. 68-70]**.
+
+When the workout has a distance goal, this distance is what **remains** to row, not what
+has been rowed. Without a goal, it counts up **[shared]**. Whether the time counts down
+on a time goal is not known.

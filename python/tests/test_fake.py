@@ -32,6 +32,23 @@ def test_a_split_longer_than_the_goal_is_refused_and_the_error_kept() -> None:
     assert error.get(Pm.GET_ERROR_VALUE, Wrapper.PUBLIC) == bytes((65, 0))
 
 
+def test_the_split_outlives_the_workout_and_the_reset() -> None:
+    pm = FakePm5()
+    ask(pm, public(Goal.DISTANCE, 2000, 500).hex())
+    ask(pm, "81")
+    assert ask(pm, "21 03 C8 00 24 24 02 00 00").status.previous is Previous.REJECTED
+    assert ask(pm, public(Goal.DISTANCE, 200).hex()).status.accepted
+
+
+def test_reset_is_refused_during_a_workout_and_finish_outside_one() -> None:
+    pm = FakePm5()
+    assert not ask(pm, "86").status.accepted
+    ask(pm, "85")
+    assert not ask(pm, "81").status.accepted
+    assert ask(pm, "86").status.accepted
+    assert ask(pm, "81").status.accepted
+
+
 def test_data_is_never_taken_for_a_command() -> None:
     pm = FakePm5()
     ask(pm, "21 03 85 00 24")  # 133 m: 85 is also GO_IN_USE
@@ -42,6 +59,8 @@ def test_rowing_without_a_workout_goes_offline_until_menu() -> None:
     pm = FakePm5()
     pm.row(10, 40)
     assert ask(pm, "80").status.state is State.OFFLINE
+    for command in ("81", "85", "21 03 F4 01 24 24 02 00 00"):
+        assert not ask(pm, command).status.accepted
     pm.press_menu()
     assert ask(pm, "80").status.state is State.READY
 

@@ -14,4 +14,5 @@ First version, 0.1.0.
 - Arduino library: the same core without allocation, and a Bluetooth link for the ESP32.
 - Test vectors shared by both.
 - Examples in both languages.
+- Fine time and distance.
 - Guide to CSAFE on the PM5.

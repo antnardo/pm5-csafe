@@ -43,7 +43,7 @@ enum : uint8_t {
 }
 
 namespace units {
-enum : uint8_t { KILOMETRES = 0x21, METRES = 0x24, WATTS = 0x58 };
+enum : uint8_t { KILOMETRES = 0x21, METRES = 0x24, SECONDS_PER_KM = 0x39, WATTS = 0x58 };
 }
 
 inline bool isWrapper(uint8_t code) {

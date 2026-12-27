@@ -70,6 +70,14 @@ static void sendsNothingForAWrongValue() {
   CHECK(link.sent.empty());
 }
 
+static void readsFine() {
+  Script link({{0x81, 0x1A, 0x0E, 0xA0, 0x05, 0x80, 0x0C, 0, 0, 0x61, 0xA3, 0x05, 0xAE, 0x01, 0, 0, 0x03}});
+  Fine fine;
+  CHECK(Monitor(link).fine(fine) == Outcome::Ok);
+  CHECK(fine.centiseconds == 3297 && fine.decimetres == 433);
+  CHECK((link.sent[0] == Bytes{0x1A, 0x02, 0xA0, 0xA3}));
+}
+
 static void readsIdentity() {
   Script link({{0x01, 0x91, 0x07, 22, 2, 5, 1, 0, 0x2C, 0x01, 0x94, 0x09,
                 '4', '3', '0', '0', '0', '0', '0', '0', '0'}});
@@ -87,6 +95,7 @@ int main() {
   insistsWhenTheStateDoesNotFollow();
   namesTheCauseOfARefusal();
   sendsNothingForAWrongValue();
+  readsFine();
   readsIdentity();
   std::cout << (failures ? "FAILED\n" : "ok\n");
   return failures != 0;

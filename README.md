@@ -53,7 +53,8 @@ void loop() { BLE.poll(); }
 
 Reading notifications and CSAFE replies over Bluetooth was done on real monitors.
 **Programming workouts, changing units and everything over USB have only run against
-simulators**, by the official document. The guide marks each fact with its proof:
+simulators**, by the official document and by facts
+that another team saw on real monitors. The guide marks each fact with its proof:
 [what is proven](docs/README.md#what-is-proven). If you try it on your PM5, please open
 an issue with the bytes, the model and the firmware version, whether it works or not.
 
@@ -100,7 +101,14 @@ simulated monitor
 REJECTED 65 the split does not suit the workout
 ```
 
-With a real one, add `--usb` or `--bluetooth 430000000`. And to read any frame:
+With a real one, add `--usb` or `--bluetooth 430000000`. `check_monitor.py` tries the main
+functions one after the other and sums up what worked:
+
+```bash
+python python/examples/check_monitor.py --bluetooth 430000000
+```
+
+To read any frame:
 
 ```bash
 python -m pm5_csafe F1 76 04 13 02 01 20 42 F2
@@ -154,7 +162,8 @@ The tests also compile the C++ core and its Bluetooth link on the computer, with
 ## Credits
 
 Concept2 publishes the [two documents](docs/README.md#official-documents) that this work
-rests on. Several public projects gave ideas or facts; none of their code is here:
+rests on. A team that works with PM5 monitors over USB shared what it saw on real ones: these facts
+are marked **[shared]** in the guide. Several public projects gave ideas or facts; none of their code is here:
 [pm5-base](https://github.com/ergarcade/pm5-base),
 [ErgCompetePM](https://github.com/addixon/ErgCompetePM),
 [Py3Row](https://github.com/droogmic/Py3Row),

@@ -11,7 +11,7 @@
 //
 // In the reply each code is followed by a byte count and its data, low byte first:
 //   A1 03 F4 01 24    3 bytes: 01F4 = 500, in metres (24)
-//   A6 03 F0 00 ..    00F0 = 240 seconds per KILOMETRE, so 2:00 per 500 m, then a unit code
+//   A6 03 F0 00 39    00F0 = 240 seconds per KILOMETRE (39), so 2:00 per 500 m
 #include <ArduinoBLE.h>
 #include <Pm5Csafe.h>
 #include <Pm5Bluetooth.h>

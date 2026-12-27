@@ -54,8 +54,9 @@ PAUSED. We follow the table, like the samples of pages 85 to 98.
 **The reply to a write names the command** (page 63, figure 8). The figure shows the status
 alone, page 86 shows the codes. The library accepts both.
 
-**The command that reads the error is GET_ERROR_VALUE, `C9`** (page 50 calls it
-GetErrorType).
+**To read an error by the public route, use GET_ERROR_VALUE, `C9`** (page 55). Page 50
+sends the reader to GetErrorType, `C8`, which exists only in the proprietary list of
+page 73.
 
 **Force curve through `1A`** (page 98). The sample reads the stroke state (`BF`) in the
 public wrapper, while the public list of page 55 does not have it. Use a proprietary
@@ -77,9 +78,11 @@ The value itself is in millimetres per second.
   is about one packet.
 - That the Bluetooth reply is a complete frame, with its flags and checksum. It is
   **[real]**.
-- From which states RESET is accepted. It is absent from figure 7.
-- The unit of GET_PACE.
-- What a refused frame returns besides the status.
+- That RESET is refused during a workout **[shared]**. It is absent from figure 7.
+- The unit of GET_PACE: seconds per kilometre, code `39` **[shared]**.
+- That a refused frame returns nothing but the status **[shared]**.
+- That the split outlives the workout **[shared]**.
+- That the fine distance counts down on a distance goal **[shared]**.
 
 In the Bluetooth document, page 12 gives the rowing service the name of the control
 service constant, and page 15 gives an average in calories where page 27 has calories per

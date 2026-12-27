@@ -26,6 +26,10 @@ ERROR_VALUE = wrap(Wrapper.PUBLIC, Pm.GET_ERROR_VALUE)
 """Contents to send for ``error_value``."""
 
 
+FINE = wrap(Wrapper.PUBLIC, bytes((Pm.GET_WORK_TIME, Pm.GET_WORK_DISTANCE)))
+"""Contents to send for ``fine``."""
+
+
 class WorkoutState(IntEnum):
     WAIT_TO_BEGIN = 0
     ROWING = 1
@@ -73,6 +77,18 @@ class Measurements:
     heart_rate: int | None
 
 
+@dataclass(frozen=True)
+class Fine:
+    """Hundredths of a second and decimetres.
+
+    ``metres`` is what REMAINS when the workout has a distance goal, and what has been
+    rowed when it has none.
+    """
+
+    seconds: float | None
+    metres: float | None
+
+
 def _little(data: bytes | None, size: int = 2) -> int | None:
     if data is None or len(data) < size:
         return None
@@ -92,10 +108,22 @@ def identity(reply: Reply) -> Identity | None:
     )
 
 
+def _with_fraction(data: bytes | None) -> int | None:
+    """Four bytes that move with whole units, then one that holds the rest."""
+    if data is None or len(data) < 5:
+        return None
+    return int.from_bytes(data[:4], "little") + data[4]
+
+
+def fine(reply: Reply) -> Fine:
+    clock = _with_fraction(reply.get(Pm.GET_WORK_TIME, Wrapper.PUBLIC))
+    distance = _with_fraction(reply.get(Pm.GET_WORK_DISTANCE, Wrapper.PUBLIC))
+    return Fine(None if clock is None else clock / 100, None if distance is None else distance / 10)
+
+
 def measurements(reply: Reply) -> Measurements:
     clock = reply.get(Cmd.GET_TIME)
-    # Seconds per KILOMETRE according to another project, ErgCompetePM. The official
-    # document does not say, and the unit code that follows the number is not listed.
+    # Seconds per KILOMETRE. The official document does not say so.
     per_km = _little(reply.get(Cmd.GET_PACE))
     return Measurements(
         seconds=clock[0] * 3600 + clock[1] * 60 + clock[2] if clock and len(clock) >= 3 else None,

@@ -72,7 +72,7 @@ it returns the previous one.
 
 ```text
 > F1 86 86 F2      GO_FINISHED
-< F1 B1 B1 F2      B1: bit 7 = 1, NOT_READY. No workout to end, says our simulator
+< F1 B1 B1 F2      B1: bit 7 = 1, NOT_READY. no workout to end
 > F1 81 81 F2      RESET
   (read) B1 again: bit 7 has not changed, this is still the previous reply
   (read) F1 01 01 F2: bit 7 = 0, READY. Here is the answer to RESET

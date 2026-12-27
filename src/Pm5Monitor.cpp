@@ -47,6 +47,13 @@ Outcome Monitor::measurements(Measurements& out) {
   return outcome;
 }
 
+Outcome Monitor::fine(Fine& out) {
+  askFine(contents_);
+  Outcome outcome = send(contents_);
+  if (outcome == Outcome::Ok) readFine(reply_, out);
+  return outcome;
+}
+
 Outcome Monitor::reset() {
   if (sendShort(cmd::GO_FINISHED) == Outcome::NoReply) return Outcome::NoReply;
   return sendShort(cmd::RESET);

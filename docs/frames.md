@@ -56,6 +56,11 @@ So the receiver works in this order: find `F2`, unstuff, check, and only then re
 counts. A checksum error may come from a byte that has nothing special about it: about
 one distance in 64 produces a reserved checksum.
 
+A PM5 shows on its own screen that it received a malformed frame: code 160 for the
+stuffing, 161 for the checksum, 384 for the size, 123 for the address **[shared]**. Look
+at it while you test, even if everything seems to work. Turning the monitor off and on
+clears it.
+
 ## Length
 
 A frame holds at most 120 bytes, stuffing and both flags included **[p. 10]**. Test the
@@ -80,7 +85,7 @@ FD        destination: any secondary, the default
 F2        stop
 ```
 
-The checksum ignores the addresses **[p. 10]**, but stuffing applies to them. `FF` is
+The checksum ignores the addresses **[p. 10] [shared]**, but stuffing applies to them. `FF` is
 the broadcast address, `FE` is reserved **[p. 9]**. On USB and Bluetooth there is one
 monitor at the other end, and the standard frame is enough.
 

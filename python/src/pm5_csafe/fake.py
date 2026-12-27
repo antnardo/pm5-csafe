@@ -28,7 +28,7 @@ SPLIT_ERROR = 65
 _LIMITS = {Goal.TIME: (20, 35999), Goal.DISTANCE: (100, 50_000), Goal.CALORIES: (5, 65535)}
 
 _NEXT_STATE = {
-    Cmd.RESET: State.READY,  # ASSUMED from every state: the document does not say
+    Cmd.RESET: State.READY,
     Cmd.GO_READY: State.READY,
     Cmd.GO_IDLE: State.IDLE,
     Cmd.GO_HAVE_ID: State.HAVE_ID,
@@ -97,7 +97,7 @@ class FakePm5:
         except ValueError:  # a command cut short
             previous, answer = Previous.BAD, b""
         except _RefusalError as refusal:
-            # ASSUMED: a refused frame returns the status alone.
+            # A refused frame returns the status alone.
             previous, answer = refusal.previous, b""
             self.error = refusal.error or self.error
         self.toggle = not self.toggle
@@ -121,10 +121,14 @@ class FakePm5:
 
     def _go(self, command: Cmd) -> None:
         if command is Cmd.GO_FINISHED and self.state not in (State.IN_USE, State.PAUSED):
-            raise _RefusalError(Previous.NOT_READY)  # ASSUMED: the diagram has no such arrow
+            raise _RefusalError(Previous.NOT_READY)  # refused for sure, this verdict is ASSUMED
+        if command is Cmd.RESET and self.state in (State.IN_USE, State.PAUSED):
+            raise _RefusalError(Previous.NOT_READY)  # same remark. ASSUMED in PAUSED
+        if self.state is State.OFFLINE:
+            raise _RefusalError(Previous.NOT_READY)  # the host is ignored until Menu
         self.state = _NEXT_STATE[command]
         if command is Cmd.RESET:
-            self.goal = self.split = None
+            self.goal = None  # the split stays
             self.seconds = self.metres = self.calories = 0
 
     def _read(self, code: int) -> bytes | None:
@@ -138,7 +142,7 @@ class FakePm5:
             Cmd.GET_TIME: bytes((*divmod(minutes, 60), seconds)),
             Cmd.GET_DISTANCE: number(self.metres, Units.METRES),
             Cmd.GET_CALORIES: number(self.calories),
-            Cmd.GET_PACE: number(self.pace_per_500m * 2, 0),  # ASSUMED: s/km, unit code unknown
+            Cmd.GET_PACE: number(self.pace_per_500m * 2, Units.SECONDS_PER_KM),
             Cmd.GET_CADENCE: number(self.strokes_per_minute, 0),
             Cmd.GET_POWER: number(self.watts, Units.WATTS),
             Cmd.GET_HEART_RATE: bytes((self.heart_rate,)),
@@ -154,6 +158,8 @@ class FakePm5:
         elif code == Cmd.SET_CALORIE_GOAL and len(data) == 2:
             self._wanted = Goal.CALORIES, int.from_bytes(data, "little")
         elif code == Cmd.SET_PROGRAM and self._wanted is not None:
+            if self.state is State.OFFLINE:
+                raise _RefusalError(Previous.NOT_READY)
             self._check(*self._wanted)
             self.goal = self._wanted
 
@@ -189,8 +195,15 @@ class FakePm5:
 
     def _wrapped_read(self, code: int, order: Literal["little", "big"]) -> bytes | None:
         if code == Pm.GET_ERROR_VALUE:
-            value, self.error = self.error, 0  # ASSUMED: read once, then cleared
+            value, self.error = self.error, 0  # read once, then cleared
             return value.to_bytes(2, order)
+        if code in (Pm.GET_WORK_TIME, Pm.GET_WORK_DISTANCE) and order == "little":
+            if code == Pm.GET_WORK_TIME:  # ASSUMED: counts up, even on a time goal
+                return (self.seconds * 100).to_bytes(4, order) + b"\x00"
+            metres = self.metres
+            if self.goal is not None and self.goal[0] is Goal.DISTANCE:
+                metres = max(0, self.goal[1] - metres)
+            return (metres * 10).to_bytes(4, order) + b"\x00"
         if code == Pm.GET_WORKOUT_TYPE:
             return bytes((self.workout_type,))
         if code == Pm.GET_SCREEN_STATUS:

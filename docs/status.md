@@ -55,7 +55,7 @@ C9 02           answer to GET_ERROR_VALUE, 2 bytes
 15              checksum
 ```
 
-Read it once: reading can erase it **[p. 55]**. Page 126 and the following ones list the
+Read it once: reading erases it **[p. 55] [shared]**. Page 126 and the following ones list the
 error numbers.
 
 ## Bit 7
@@ -84,9 +84,10 @@ The essential part of figure 7 **[p. 49]**, in our words:
 
 Three consequences:
 
-- **OFFLINE has no time limit** and no arrow for a command to leave it. If someone has started
-  to row by themselves, ask them to press Menu.
-- **RESET is not in the figure.** GO_FINISHED is the documented way out of a workout. Our
-  reset is therefore GO_FINISHED, whose verdict is ignored, then RESET, whose verdict
-  counts **[assumed]**.
+- **OFFLINE has no time limit** and no arrow for a command to leave it. The monitor
+  ignores the program: a goal is refused, GO_IN_USE changes nothing. Only Menu, on the
+  monitor, gets out of it **[shared]**. Show that instruction to the user.
+- **RESET is refused during a workout**, and GO_FINISHED is refused, without effect,
+  outside one **[shared]**. The figure does not mention RESET. Hence our reset:
+  GO_FINISHED, whose verdict is ignored, then RESET, whose verdict counts.
 - Time limits: 10 s in HAVE_ID, 220 s in PAUSED and FINISHED **[p. 48-49]**.

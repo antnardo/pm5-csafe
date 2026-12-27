@@ -1,16 +1,18 @@
 # Over USB
 
 No part of this chapter has been seen by us on a real monitor. It follows the official
-document and other public projects.
+document, other public projects, and what another team saw on its monitors **[shared]**.
 
 ## Finding the monitor
 
 The PM is a HID device: no driver to install. Its vendor number is `17A4`. The product
-number depends on the monitor, and public traces show several: `0001`, `0003`, `000A`.
+number depends on the monitor, and public traces show `0001`, `0003` and `000A`, and recent PM5s
+give `005F` **[shared]**.
 **Compare the vendor only**, and choose between several monitors by serial number.
 
-A HID library can list the same device several times, once per usage: merge the entries
-that share a serial number.
+A HID library lists the same device several times, once per usage. A PM5 gives five
+entries, with the same path and the same serial number **[shared]**: merge them, or your
+program will believe that five monitors are there.
 
 On macOS, a libusb program (`pyusb`) cannot take the device, which the system already
 holds as a HID device **[assumed]**. Use `hidapi`, which goes through the system. On Linux, a udev rule
@@ -38,6 +40,8 @@ frame follows, zeros fill the rest **[p. 12-13]**.
 The sizes differ between firmware versions. PyRow, which had them written in its code,
 stopped working when an update in 2023 took report 4 from 62 to 500 bytes
 ([its issue 5](https://github.com/wemakewaves/PyRow/issues/5)). Report 2 has not moved.
+Prefer it to report 1 even for short questions: the answer to a short question can be
+long, and comes back truncated in report 1 **[shared]**.
 When reading, offer a buffer for 501 bytes.
 
 ## One exchange
@@ -49,6 +53,8 @@ When reading, offer a buffer for 501 bytes.
 
 Step 2 is easily forgotten. Without it, one lost second makes every later reply answer
 the question before.
+
+One written report brings one reply, in 4 to 12 ms **[shared]**.
 
 ## What USB cannot do
 

@@ -22,6 +22,8 @@ class Refused(Exception):  # noqa: N818 - a verdict of the PM, not a failure of 
         text = f"{self.status.previous.name} in state {getattr(self.status.state, 'name', self.status.state)}"
         if self.error:
             text += f", error {self.error}: {ERRORS.get(self.error, 'see the official list')}"
+        if self.status.state is State.OFFLINE:
+            text += ": someone is rowing, press Menu on the monitor"
         return text
 
 
@@ -48,15 +50,19 @@ class Monitor:
     def measurements(self) -> readings.Measurements:
         return readings.measurements(self.send(readings.MEASUREMENTS))
 
+    def fine(self) -> readings.Fine:
+        """Time to the hundredth, distance to the decimetre: see ``readings.Fine``."""
+        return readings.fine(self.send(readings.FINE))
+
     def last_error(self) -> int | None:
-        """The error behind the last refusal. Reading it may clear it."""
+        """The error behind the last refusal. Reading it clears it."""
         return readings.error_value(self._link.exchange(readings.ERROR_VALUE))
 
     def reset(self) -> Status:
         """End any workout, then RESET.
 
-        The state diagram leaves a workout by GO_FINISHED, never by RESET. Outside a
-        workout GO_FINISHED has nothing to end, so its verdict is not looked at.
+        A PM5 refuses RESET during a workout, and GO_FINISHED outside one: the verdict
+        of the latter is not looked at.
         """
         self._link.exchange(bytes((Cmd.GO_FINISHED,)))
         return self.send(bytes((Cmd.RESET,))).status

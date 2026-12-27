@@ -88,11 +88,12 @@ class Pm(IntEnum):
 
 
 class Units(IntEnum):
-    """Unit codes. The document shows kilometres and watts, other projects use metres."""
+    """Unit codes. The document shows kilometres and watts, the others were seen elsewhere."""
 
     KILOMETRES = 0x21
     WATTS = 0x58
     METRES = 0x24
+    SECONDS_PER_KM = 0x39
 
 
 SHORT = 0x80

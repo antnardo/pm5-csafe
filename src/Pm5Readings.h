@@ -24,11 +24,19 @@ struct Measurements {
   int32_t heartRate = UNKNOWN;
 };
 
+struct Fine {
+  int32_t centiseconds = UNKNOWN;
+  // What REMAINS when the workout has a distance goal, what was rowed when it has none.
+  int32_t decimetres = UNKNOWN;
+};
+
 // Contents to send, then the function that reads the reply.
 void askIdentity(Contents& out);
 bool readIdentity(const Reply& reply, Identity& out);
 void askMeasurements(Contents& out);
 void readMeasurements(const Reply& reply, Measurements& out);
+void askFine(Contents& out);
+void readFine(const Reply& reply, Fine& out);
 void askErrorValue(Contents& out);
 int32_t readErrorValue(const Reply& reply);  // 0: no error
 

@@ -85,7 +85,7 @@ interval	distance 500 596	error	CSAFE p.50-51: 9:55 of rest at most
 public	calories 100 20	error	by hand: no public calorie split
 terminate		76 04 13 02 01 02	CSAFE p.98
 units	32	76 04 13 02 01 20	CSAFE p.104, 108
-measurements	85 A0 03 00 02 05 A1 03 F4 01 24 A3 02 1E 00 A6 03 F0 00 00 A7 03 18 00 00 B4 03 CB 00 58 B0 01 8C	125 500 30 240 24 203 140	by hand
+measurements	85 A0 03 00 02 05 A1 03 F4 01 24 A3 02 1E 00 A6 03 F0 00 39 A7 03 18 00 00 B4 03 CB 00 58 B0 01 8C	125 500 30 240 24 203 140	by hand
 measurements	85 A1 03 00 00 24	- 0 - - - - -	by hand: silence is not zero
 measurements	85 A6 01 78	- - - - - - -	by hand: a pace of one byte is not a pace
 notification	31 D4 30 00 88 13 00 03 01 01 01 02 D0 07 00 D0 07 00 80 78	12500 5000 3 1 1 1 2 120	CSAFE p.17
@@ -94,3 +94,5 @@ notification	33 D4 30 00 02 CB 00 1E 00 00 00 00 00 00 00 00 00 00 00 00 00	1250
 notification	36 D4 30 00 CB 00 E8 03 32 00 00 00 00 00 00 00	12500 203 1000 50	CSAFE p.22
 notification	31 D4 30	error	by hand: too short
 encode	21 03 54 01 24 24 02 00 00 85	F1 21 03 54 01 24 24 02 00 00 85 F3 00 F2	by hand: 340 m, checksum F0
+fine	81 1A 0E A0 05 80 0C 00 00 61 A3 05 AE 01 00 00 03	3297 433	seen on a real PM5 by another team, values joined
+fine	81 1A 0C A0 04 80 0C 00 00 A3 04 AE 01 00 00	- -	by hand: four bytes, the fraction is missing

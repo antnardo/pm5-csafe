@@ -77,6 +77,22 @@ def test_units_and_terminate() -> None:
     assert erg.pm.goal is None
 
 
+def test_fine_distance_is_what_remains_on_a_goal() -> None:
+    erg = Recorder()
+    erg.monitor.start_public(public(Goal.DISTANCE, 500))
+    assert erg.monitor.fine().metres == 500.0
+    erg.pm.row(seconds=20, metres=73)
+    fine = erg.monitor.fine()
+    assert (fine.seconds, fine.metres) == (20.0, 427.0)
+
+
+def test_a_monitor_offline_asks_for_the_menu_button() -> None:
+    erg = Recorder()
+    erg.pm.row(seconds=10, metres=40)
+    with pytest.raises(Refused, match="press Menu"):
+        erg.monitor.reset()
+
+
 def test_measurements_and_identity() -> None:
     erg = Recorder()
     erg.pm.row(seconds=120, metres=500)

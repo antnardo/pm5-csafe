@@ -58,6 +58,12 @@ def _measurements(data: bytes) -> str:
     return " ".join("-" if v is None else str(v) for v in values)
 
 
+def _fine(data: bytes) -> str:
+    f = readings.fine(parse_contents(data))
+    values = (f.seconds and f.seconds * 100, f.metres and f.metres * 10)
+    return " ".join("-" if v is None else str(round(v)) for v in values)
+
+
 def _notification(data: bytes) -> str:
     which, data = data[0], data[1:]
     values: tuple[float | None, ...]
@@ -122,7 +128,13 @@ def compute(kind: str, text: str) -> str:
             return _notification(data)
         except ValueError:
             return "error"
-    others = {"decode": _decode, "assemble": _assemble, "reply": _reply, "measurements": _measurements}
+    others = {
+        "decode": _decode,
+        "assemble": _assemble,
+        "reply": _reply,
+        "measurements": _measurements,
+        "fine": _fine,
+    }
     return _or_reason(lambda: others[kind](data))
 
 

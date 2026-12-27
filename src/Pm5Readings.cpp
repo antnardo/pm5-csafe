@@ -15,6 +15,13 @@ int32_t number(const Reply& reply, uint8_t code, uint8_t size = 2) {
   return size == 1 ? item.data[0] : two(item.data);
 }
 
+// Four bytes that move with whole units, then one that holds the rest.
+int32_t withFraction(const Reply& reply, uint8_t code) {
+  Item item;
+  if (!reply.get(code, item, wrapper::PUBLIC) || item.length < 5) return UNKNOWN;
+  return (int32_t)((uint32_t)two(item.data) + ((uint32_t)two(item.data + 2) << 16) + item.data[4]);
+}
+
 }  // namespace
 
 void askIdentity(Contents& out) {
@@ -55,6 +62,16 @@ void readMeasurements(const Reply& reply, Measurements& out) {
   out.strokesPerMinute = number(reply, cmd::GET_CADENCE);
   out.watts = number(reply, cmd::GET_POWER);
   out.heartRate = number(reply, cmd::GET_HEART_RATE, 1);
+}
+
+void askFine(Contents& out) {
+  out.clear();
+  out.open(wrapper::PUBLIC).command(pm::GET_WORK_TIME).command(pm::GET_WORK_DISTANCE).close();
+}
+
+void readFine(const Reply& reply, Fine& out) {
+  out.centiseconds = withFraction(reply, pm::GET_WORK_TIME);
+  out.decimetres = withFraction(reply, pm::GET_WORK_DISTANCE);
 }
 
 void askErrorValue(Contents& out) {
