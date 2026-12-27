@@ -1,0 +1,17 @@
+Contents	KEYWORD1
+Reply	KEYWORD1
+Item	KEYWORD1
+Status	KEYWORD1
+Monitor	KEYWORD1
+BluetoothLink	KEYWORD1
+VariableIntervals	KEYWORD1
+Interval	KEYWORD1
+Goal	KEYWORD1
+exchange	KEYWORD2
+encode	KEYWORD2
+decode	KEYWORD2
+startPublic	KEYWORD2
+lastError	KEYWORD2
+fixedWorkout	KEYWORD2
+intervalWorkout	KEYWORD2
+publicWorkout	KEYWORD2
