@@ -66,6 +66,16 @@ def test_example_runs_on_the_simulator(name: str) -> None:
     assert first in done.stdout  # the header shows what really leaves
 
 
+def test_check_monitor_never_mixes_the_routes() -> None:
+    script = ROOT / "python" / "examples" / "check_monitor.py"
+    for route, wrappers in (("public", {"1A"}), ("proprietary", {"76"})):
+        done = subprocess.run([sys.executable, script, "--route", route], capture_output=True, text=True)
+        assert (done.returncode, done.stderr) == (0, "")
+        assert "REFUSED" not in done.stdout and "SILENCE" not in done.stdout
+        sent = re.findall(r"^> F1 (.*) F2$", done.stdout, re.M)
+        assert set(re.findall(r"\b(?:1A|76)\b", " ".join(sent))) == wrappers
+
+
 def test_explain_accounts_for_every_byte() -> None:
     for frame, reply in [
         ("F1 76 07 01 01 01 13 02 01 01 61 F2", False),

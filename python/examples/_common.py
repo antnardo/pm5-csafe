@@ -11,12 +11,19 @@ from pm5_csafe.fake import FakeLink, FakePm5
 from pm5_csafe.link import LinkBase, print_trace
 
 
-def link(description: str | None, simulated: FakePm5 | None = None) -> LinkBase:
+def options(description: str | None) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=(description or "").splitlines()[0])
     choice = parser.add_mutually_exclusive_group()
     choice.add_argument("--usb", action="store_true", help="the PM on the USB cable")
     choice.add_argument("--bluetooth", metavar="NUMBER", help="the number on the Connect screen")
-    arguments = parser.parse_args()
+    return parser
+
+
+def link(description: str | None, simulated: FakePm5 | None = None) -> LinkBase:
+    return open_link(options(description).parse_args(), simulated)
+
+
+def open_link(arguments: argparse.Namespace, simulated: FakePm5 | None = None) -> LinkBase:
     if arguments.usb:
         from pm5_csafe.usb import UsbLink
 
