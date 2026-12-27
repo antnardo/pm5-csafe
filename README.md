@@ -33,6 +33,20 @@ with BluetoothLink("430000000") as link:  # the number on the Connect screen
     print(monitor.measurements())
 ```
 
+`measurements()` asks once and returns what the monitor shows at that moment. After 500 m
+rowed in 2:05, on the simulator:
+
+```text
+Measurements(seconds=125, metres=500, calories=32, pace_per_500m=125.0,
+             strokes_per_minute=24, watts=179, heart_rate=142)
+```
+
+Just after the start, before the first stroke, everything is 0. Call it again, once or
+twice a second, to follow a session. Each field is explained in
+[what `measurements()` returns](docs/commands.md#what-measurements-returns).
+
+The same start on an ESP32:
+
 ```cpp
 #include <ArduinoBLE.h>
 #include <Pm5Csafe.h>

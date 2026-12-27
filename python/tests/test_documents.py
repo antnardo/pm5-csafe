@@ -7,8 +7,10 @@ from pathlib import Path
 
 import pytest
 
+from pm5_csafe import Monitor
 from pm5_csafe.error_codes import ERRORS
 from pm5_csafe.explain import explain, text
+from pm5_csafe.fake import FakeLink, FakePm5
 from pm5_csafe.frame import FrameError, decode
 
 ROOT = Path(__file__).parents[2]
@@ -64,6 +66,22 @@ def test_example_runs_on_the_simulator(name: str) -> None:
     header = script.read_text().split('"""')[1]
     first = next(iter(FRAME.findall(header)), "F1")
     assert first in done.stdout  # the header shows what really leaves
+
+
+@pytest.mark.parametrize("name", ["README.md", "python/README.md", "docs/commands.md"])
+def test_printed_measurements_are_the_real_output(name: str) -> None:
+    pm = FakePm5()
+    pm.row(seconds=125, metres=500)
+    pm.calories, pm.heart_rate = 32, 142
+    frames: list[bytes] = []
+    link = FakeLink(pm, trace=lambda _, data: frames.append(data))
+    result = Monitor(link).measurements()
+    printed = " ".join((ROOT / name).read_text().split())
+    assert str(result) in printed
+    if name == "docs/commands.md":
+        assert len(frames) == 2
+        for frame in frames:
+            assert frame.hex(" ").upper() in printed
 
 
 def test_check_monitor_never_mixes_the_routes() -> None:

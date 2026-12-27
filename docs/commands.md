@@ -129,6 +129,49 @@ document does not say it. Checked against the power within 0.4 %: 47 W came with
 To check a pace against a power: `watts = 2.8 / pace³`, with the pace in seconds per
 metre **[p. 117]**. At 2:00 per 500 m, pace = 0.24 and the power is 203 W.
 
+## What measurements() returns
+
+One frame asks seven questions, and one reply answers them. Here 500 m have been rowed in
+2:05, on the simulator:
+
+```text
+> F1 A0 A1 A3 A6 A7 B4 B0 A7 F2
+< F1 89 A0 03 00 02 05 A1 03 F4 01 24 A3 02 20 00 A6 03 FA 00 39 A7 03 18 00 00 B4 03 B3 00 58 B0 01 8E 66 F2
+```
+
+In Python, `print(monitor.measurements())` gives:
+
+```text
+Measurements(seconds=125, metres=500, calories=32, pace_per_500m=125.0,
+             strokes_per_minute=24, watts=179, heart_rate=142)
+```
+
+| Python | C++ | In the reply | Meaning |
+| --- | --- | --- | --- |
+| `seconds=125` | `seconds` | `A0 03 00 02 05` | 0 h, 2 min, 5 s, in whole seconds |
+| `metres=500` | `metres` | `A1 03 F4 01 24` | whole metres |
+| `calories=32` | `calories` | `A3 02 20 00` | total calories **[p. 52]** |
+| `pace_per_500m=125.0` | `pacePerKm` = 250 | `A6 03 FA 00 39` | seconds: 125.0 is 2:05 per 500 m. C++ keeps the value received, per kilometre |
+| `strokes_per_minute=24` | `strokesPerMinute` | `A7 03 18 00 00` | rate of the stroke **[p. 52]** |
+| `watts=179` | `watts` | `B4 03 B3 00 58` | power of the stroke, not an average **[p. 52]** |
+| `heart_rate=142` | `heartRate` | `B0 01 8E` | beats per minute |
+
+What to expect:
+
+- **Before the first stroke, zeros.** A pace of `0.0` means that nobody rows, not that
+  someone is infinitely fast.
+- **`None` in Python, `-1` in C++**: the monitor did not answer that question. It is not
+  zero.
+- **It is a snapshot.** Nothing arrives by itself: call it again to follow a session.
+  Over Bluetooth, [notifications](bluetooth.md#measurements-without-asking) do it without
+  asking.
+- **No answer at all** raises `TimeoutError` in Python; in C++ the `Outcome` is not `Ok`.
+
+Two points are **not known** on a real monitor. On a distance goal, the fine distance
+counts down (next section): does `metres` do the same? And without a heart rate belt, is
+`heart_rate` 0, or 255 as in the Bluetooth notification **[BLE p. 18]**? Treat both
+as "no belt".
+
 ## Time to the hundredth, distance to the decimetre
 
 GET_TIME gives whole seconds and GET_DISTANCE whole metres. The public wrapper does

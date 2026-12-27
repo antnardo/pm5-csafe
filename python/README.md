@@ -16,6 +16,14 @@ with UsbLink() as link:
     print(Monitor(link).measurements())
 ```
 
+```text
+Measurements(seconds=125, metres=500, calories=32, pace_per_500m=125.0,
+             strokes_per_minute=24, watts=179, heart_rate=142)
+```
+
+Time in seconds, distance in metres, pace in seconds per 500 m (125.0 is 2:05). A field is
+`None` when the monitor did not answer that question.
+
 Without a monitor, `FakeLink` answers in its place:
 
 ```python
