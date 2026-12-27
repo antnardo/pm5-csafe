@@ -1,0 +1,96 @@
+# Test vectors shared by the Python and the C++ cores.
+# kind, input, expected, source. Tabs between columns, bytes in hexadecimal.
+# "CSAFE p." is a page of the official CSAFE document, revision 0.31.
+encode	80	F1 80 80 F2	CSAFE p.63
+encode	91	F1 91 91 F2	by hand
+encode	21 03 02 00 21 1A 07 05 05 80 F4 01 00 00 34 03 C8 00 58 24 02 00 00	F1 21 03 02 00 21 1A 07 05 05 80 F4 01 00 00 34 03 C8 00 58 24 02 00 00 E8 F2	CSAFE p.86
+encode	76 07 01 01 01 13 02 01 01	F1 76 07 01 01 01 13 02 01 01 61 F2	CSAFE p.87
+encode	76 04 13 02 01 02	F1 76 04 13 02 01 02 60 F2	CSAFE p.98, checksum corrected (62 printed)
+encode	76 07 05 05 80 00 00 01 F4	F1 76 07 05 05 80 00 00 01 F4 04 F2	CSAFE p.85, checksum corrected (84 printed)
+encode	81 76 01 05	F1 81 76 01 05 F3 03 F2	CSAFE p.85: the checksum F3 is stuffed
+encode	F0 F1 F2 F3	F1 F3 00 F3 01 F3 02 F3 03 00 F2	by hand: every reserved byte
+encode	21 03 F0 00 24	F1 21 03 F3 00 00 24 F6 F2	by hand: 240 m
+encode	21 03 F4 00 24	F1 21 03 F4 00 24 F3 02 F2	by hand: 244 m, checksum F2
+encode		error empty	by hand
+encode	01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01	F1 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 F2	by hand: exactly 120 bytes
+encode	01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01	error length	by hand: 121 bytes
+encode	F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1 F1	error length	by hand: stuffing doubles the size
+encode_to	FD 00 80	F0 FD 00 80 80 F2	by hand: the addresses are not in the checksum
+encode_to	F1 00 80	F0 F3 01 00 80 80 F2	by hand: a stuffed address
+decode	F1 91 91 F2	91	by hand
+decode	F1 81 76 01 05 F3 03 F2 00 00 00	81 76 01 05	by hand: zeros after the frame, as in a USB report
+decode	F0 00 FD 81 81 F2	00 FD | 81	by hand
+decode	F0 00 F3 01 81 81 F2	00 F1 | 81	by hand
+decode		error start	by hand
+decode	81 81 F2	error start	by hand
+decode	F1 81 81	error stop	by hand
+decode	F1 81 80 F2	error checksum	by hand
+decode	F1 76 04 13 02 01 02 62 F2	error checksum	CSAFE p.98 as printed
+decode	F1 81 F3 F2	error stuffing	by hand
+decode	F1 81 F3 07 F2	error stuffing	by hand
+decode	F1 F2	error empty	by hand
+decode	F1 00 F2	error empty	by hand: a checksum without contents
+decode	F0 00 FD F2	error empty	by hand
+assemble	F1 81 81 F2	F1 81 81 F2 / truncated 0	by hand
+assemble	00 00 F1 81 F1 01 01 F2 00	F1 01 01 F2 / truncated 1	by hand: the end of a frame was lost
+assemble	F1 01 01 F2 F1 81 81 F2	F1 01 01 F2 / F1 81 81 F2 / truncated 0	by hand
+reply	01	0 OK 1	CSAFE p.11
+reply	85	1 OK 5	CSAFE p.63
+reply	99	1 REJECTED 9	CSAFE p.11
+reply	21	0 BAD 1	CSAFE p.11
+reply	35	0 NOT_READY 5	CSAFE p.11
+reply	81 76 01 05	1 OK 1 | 76:05=	CSAFE p.85
+reply	81 20 1A 01 05 34 24	1 OK 1 | 20= | 1A:05= | 34= | 24=	CSAFE p.86-87
+reply	81 1A 00	1 OK 1	CSAFE p.86
+reply	81 76 05 01 03 05 14 13	1 OK 1 | 76:01= | 76:03= | 76:05= | 76:14= | 76:13=	CSAFE p.88
+reply	09 1A 03 BF 01 04	0 OK 9 | 1A:BF=04	CSAFE p.98
+reply	81 76 1E 8D 01 00 93 01 00 A3 04 00 00 07 D0 A0 04 00 00 00 00 A8 04 00 00 00 00 B3 01 00 B6 01 00	1 OK 1 | 76:8D=00 | 76:93=00 | 76:A3=000007D0 | 76:A0=00000000 | 76:A8=00000000 | 76:B3=00 | 76:B6=00	CSAFE p.85
+reply	85 24 A1 03 D0 07 24	1 OK 5 | 24= | A1=D00724	by hand: an acknowledgement, then a read
+reply	85 1A 07 C9 02 41 00 05 A3 00	1 OK 5 | 1A:C9=4100 | 1A:05= | 1A:A3=	by hand
+reply	85 76 01 D0	1 OK 5 | 76:D0=	by hand: a short write
+reply	85 A1 03 D0	error length	by hand
+reply	85 1A 02 C9 02	error length	by hand
+answers	-|80|01	yes	by hand
+answers	0|80|01	no	by hand: bit 7 has not changed
+answers	0|80|81	yes	by hand
+answers	1|81|95	no	by hand: an old refusal
+answers	0|81|95	yes	by hand: a refusal
+answers	0|A1|81 A0 03 00 00 05	no	by hand: another question
+answers	0|A1|81 A1 03 05 00 24	yes	by hand
+answers	0|80|81 A1 03 05 00 24	no	by hand: data nobody asked for
+answers	0|24 02 00 00|81 24	yes	by hand
+answers	0|24 02 00 00|81	yes	CSAFE p.63: acknowledged by the status alone
+answers	0|1A 01 C9|81 1A 04 C9 02 00 00	yes	by hand
+answers	0|1A 01 C9|81 C9 02 00 00	no	by hand: same code, no wrapper
+just_row		76 07 01 01 01 13 02 01 01	CSAFE p.87
+fixed	distance 2000 400	76 18 01 01 03 03 05 80 00 00 07 D0 05 05 80 00 00 01 90 14 01 01 13 02 01 01	CSAFE p.88
+fixed	time 1200 240	76 18 01 01 05 03 05 00 00 01 D4 C0 05 05 00 00 00 5D C0 14 01 01 13 02 01 01	CSAFE p.89
+fixed	calories 100 20	76 18 01 01 0A 03 05 40 00 00 00 64 05 05 40 00 00 00 14 14 01 01 13 02 01 01	CSAFE p.90
+interval	distance 500 30	76 15 01 01 07 03 05 80 00 00 01 F4 04 02 00 1E 14 01 01 13 02 01 01	CSAFE p.91
+interval	time 120 30	76 15 01 01 06 03 05 00 00 00 2E E0 04 02 00 1E 14 01 01 13 02 01 01	CSAFE p.92
+interval	calories 25 12	76 15 01 01 0C 03 05 40 00 00 00 19 04 02 00 0C 14 01 01 13 02 01 01	CSAFE p.92, hexadecimal line
+variable	distance 500 60, time 180 0, distance 1000 0, time 300 120	76 57 18 01 00 01 01 08 17 01 01 03 05 80 00 00 01 F4 04 02 00 3C 14 01 01 18 01 01 17 01 00 03 05 00 00 00 46 50 04 02 00 00 14 01 01 18 01 02 17 01 01 03 05 80 00 00 03 E8 04 02 00 00 14 01 01 18 01 03 17 01 00 03 05 00 00 00 75 30 04 02 00 78 14 01 01 13 02 01 01	CSAFE p.94-96 without the target pace
+public	distance 2000 500	21 03 D0 07 24 1A 07 05 05 80 F4 01 00 00 24 02 00 00	CSAFE p.86, in metres and without the power goal
+public	time 1200 240	20 03 00 14 00 1A 07 05 05 00 C0 5D 00 00 24 02 00 00	CSAFE p.86, without the power goal
+public	calories 300 0	23 02 2C 01 24 02 00 00	by hand
+public	distance 200 0	21 03 C8 00 24 1A 07 05 05 80 C8 00 00 00 24 02 00 00	by hand: the split follows a short goal
+public	distance 42195 0	21 03 D3 A4 24 1A 07 05 05 80 4C 03 00 00 24 02 00 00	by hand: 844 m splits, 50 of them at most
+public	distance 99 0	error	CSAFE p.50-51: the shortest is 100 m
+public	distance 50001 0	error	CSAFE p.50-51: public limit
+public	distance 2000 2001	error	CSAFE p.50-51: split longer than the goal
+fixed	distance 10000 100	error	CSAFE p.50-51: 100 splits
+fixed	time 19 0	error	CSAFE p.50-51: the shortest is 20 s
+interval	calories 1000 10	error	CSAFE p.50-51: 999 at most
+interval	distance 500 596	error	CSAFE p.50-51: 9:55 of rest at most
+public	calories 100 20	error	by hand: no public calorie split
+terminate		76 04 13 02 01 02	CSAFE p.98
+units	32	76 04 13 02 01 20	CSAFE p.104, 108
+measurements	85 A0 03 00 02 05 A1 03 F4 01 24 A3 02 1E 00 A6 03 F0 00 00 A7 03 18 00 00 B4 03 CB 00 58 B0 01 8C	125 500 30 240 24 203 140	by hand
+measurements	85 A1 03 00 00 24	- 0 - - - - -	by hand: silence is not zero
+measurements	85 A6 01 78	- - - - - - -	by hand: a pace of one byte is not a pace
+notification	31 D4 30 00 88 13 00 03 01 01 01 02 D0 07 00 D0 07 00 80 78	12500 5000 3 1 1 1 2 120	CSAFE p.17
+notification	32 D4 30 00 A0 0F 18 FF D4 30 E0 2E 00 00 00 00 00 00	12500 4000 24 - 12500 12000 0 0	CSAFE p.18
+notification	33 D4 30 00 02 CB 00 1E 00 00 00 00 00 00 00 00 00 00 00 00 00	12500 2 203 30	CSAFE p.19
+notification	36 D4 30 00 CB 00 E8 03 32 00 00 00 00 00 00 00	12500 203 1000 50	CSAFE p.22
+notification	31 D4 30	error	by hand: too short
+encode	21 03 54 01 24 24 02 00 00 85	F1 21 03 54 01 24 24 02 00 00 85 F3 00 F2	by hand: 340 m, checksum F0

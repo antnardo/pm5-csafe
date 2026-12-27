@@ -1,0 +1,82 @@
+"""The frames printed in the guide, the README and the examples are right."""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from pm5_csafe.error_codes import ERRORS
+from pm5_csafe.explain import explain, text
+from pm5_csafe.frame import FrameError, decode
+
+ROOT = Path(__file__).parents[2]
+FILES = [
+    *sorted((ROOT / "docs").glob("*.md")),
+    *sorted(ROOT.glob("*.md")),
+    *sorted((ROOT / "python").glob("*.md")),
+    *sorted((ROOT / "examples").glob("*/*.ino")),
+    *sorted((ROOT / "python" / "examples").glob("*.py")),
+]
+FRAME = re.compile(r"\bF[01](?: [0-9A-F]{2})+? F2\b")
+
+
+def printed_frames() -> list[tuple[str, str]]:
+    found = []
+    for path in FILES:
+        for line in path.read_text().splitlines():
+            # A line that shows a wrong frame says so.
+            if "wrong" not in line and "damaged" not in line:
+                found += [(path.name, frame) for frame in FRAME.findall(line)]
+    return found
+
+
+def test_frames_are_found_everywhere() -> None:
+    names = {name for name, _ in printed_frames()}
+    assert {"README.md", "Reset.ino", "reset.py", "what-cost-us-time.md"} <= names
+
+
+@pytest.mark.parametrize(("name", "frame"), sorted(set(printed_frames())))
+def test_printed_frame_is_valid(name: str, frame: str) -> None:
+    try:
+        decode(bytes.fromhex(frame))
+    except FrameError as error:
+        pytest.fail(f"{name}: {frame}: {error}")
+
+
+def test_relative_links_lead_somewhere() -> None:
+    broken = []
+    for path in (p for p in FILES if p.suffix == ".md"):
+        for target in re.findall(r"\]\((?!https?:|#)([^)#]+)", path.read_text()):
+            if not (path.parent / target).exists():
+                broken.append(f"{path.name}: {target}")
+    assert broken == []
+
+
+@pytest.mark.parametrize("name", [p.name for p in FILES if p.suffix == ".py" and p.name[0] != "_"])
+def test_example_runs_on_the_simulator(name: str) -> None:
+    if name == "live_measurements.py":
+        pytest.skip("needs a real monitor")
+    script = ROOT / "python" / "examples" / name
+    done = subprocess.run([sys.executable, script], capture_output=True, text=True)
+    assert (done.returncode, done.stderr) == (0, "")
+    header = script.read_text().split('"""')[1]
+    first = next(iter(FRAME.findall(header)), "F1")
+    assert first in done.stdout  # the header shows what really leaves
+
+
+def test_explain_accounts_for_every_byte() -> None:
+    for frame, reply in [
+        ("F1 76 07 01 01 01 13 02 01 01 61 F2", False),
+        ("F0 FD 00 80 80 F2", False),
+        ("F1 81 76 01 05 F3 03 F2", True),
+        ("F1 81 1A 02 C9 00 50 F2", True),  # a read that returns zero bytes
+    ]:
+        raw = bytes.fromhex(frame)
+        assert b"".join(data for data, _ in explain(raw, reply)) == raw
+    assert "status: frame OK, state READY, bit 7 = 1" in text(bytes.fromhex("F1 81 81 F2"), reply=True)
+
+
+def test_error_codes_are_ours_to_say() -> None:
+    assert ERRORS[65] == "the split does not suit the workout"
