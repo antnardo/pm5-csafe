@@ -1,0 +1,166 @@
+# Workouts
+
+There are two routes. Choose one per session, do not mix them **[p. 84]**.
+
+| | Public | Proprietary |
+| --- | --- | --- |
+| Transport | USB and Bluetooth | Bluetooth, USB with a licence |
+| Distance, time, calories | yes | yes |
+| Intervals | no | yes |
+| Last step | GO_IN_USE | screen command |
+| Numbers | low byte first | high byte first |
+
+Neither has been seen by us on a real monitor: see [what is proven](README.md#what-is-proven).
+
+## Public route
+
+Four frames for 2000 m with 500 m splits:
+
+```text
+> F1 86 86 F2      GO_FINISHED: end what is in progress, ignore the verdict
+> F1 81 81 F2      RESET: must be accepted
+> F1 21 03 D0 07 24 1A 07 05 05 80 F4 01 00 00 24 02 00 00 9F F2
+> F1 85 85 F2      GO_IN_USE: must be accepted, and the state must be IN_USE
+```
+
+The third one in detail:
+
+```text
+21 03 D0 07 24          distance goal, 07D0 = 2000, metres
+1A 07                   public wrapper
+05 05 80 F4 01 00 00    split, distance (80), 000001F4 = 500
+24 02 00 00             SET_PROGRAM 0: the workout just configured
+```
+
+Twenty minutes with 4 minute splits:
+
+```text
+> F1 20 03 00 14 00 1A 07 05 05 00 C0 5D 00 00 24 02 00 00 91 F2
+
+20 03 00 14 00          time goal: 0 h, 20 min (14 is hexadecimal), 0 s
+05 05 00 C0 5D 00 00    split, time (00), 00005DC0 = 24000 HUNDREDTHS of a second
+```
+
+The goal counts in seconds and the split in hundredths. 300 calories:
+
+```text
+> F1 23 02 2C 01 24 02 00 00 2A F2
+```
+
+GO_IN_USE goes in its own frame, after SET_PROGRAM has been accepted. If the state is
+not IN_USE afterwards, the library sends GO_IDLE and GO_IN_USE together, `F1 82 85 07 F2`,
+an idea found in RowingExergame-VR **[assumed]**.
+
+## Proprietary route
+
+2000 m with 400 m splits **[p. 88]**:
+
+```text
+> F1 76 18 01 01 03 03 05 80 00 00 07 D0 05 05 80 00 00 01 90 14 01 01 13 02 01 01 28 F2
+
+76 18                   proprietary wrapper, 24 bytes inside
+01 01 03                workout type 3: distance with splits
+03 05 80 00 00 07 D0    duration: distance, 000007D0 = 2000
+05 05 80 00 00 01 90    split: 400
+14 01 01                configure the workout
+13 02 01 01             screen: workout (01), prepare to row (01)
+```
+
+Everything fits in one frame, but each command may also travel in its own, with its own
+wrapper **[p. 85]**. That helps when the transport carries small packets.
+
+| Workout | Type | Unit byte |
+| --- | --- | --- |
+| Just row | 1 | none |
+| Distance | 3 | `80`, metres |
+| Time | 5 | `00`, hundredths of a second |
+| Calories | 10 | `40`, calories |
+| Time intervals | 6 | `00` |
+| Distance intervals | 7 | `80` |
+| Calorie intervals | 12 | `40` |
+| Variable intervals | 8 | each its own |
+
+## Intervals
+
+500 m, 30 s of rest, repeated until someone stops **[p. 91]**:
+
+```text
+> F1 76 15 01 01 07 03 05 80 00 00 01 F4 04 02 00 1E 14 01 01 13 02 01 01 0A F2
+
+01 01 07                workout type 7: distance intervals
+03 05 80 00 00 01 F4    500 m
+04 02 00 1E             rest: 001E = 30 SECONDS, not hundredths
+```
+
+When intervals differ, each one is numbered from 0 and described in turn **[p. 94-96]**:
+
+```text
+18 01 00                interval 0
+01 01 08                workout type 8, in the first interval only
+17 01 01                this interval is a distance (00 time, 01 distance, 06 calories)
+03 05 80 00 00 01 F4    500 m
+04 02 00 3C             60 s of rest
+14 01 01                configure this interval
+18 01 01                interval 1, and so on
+13 02 01 01             after the last one: prepare to row
+```
+
+The PM5 takes 50 intervals **[p. 50]**. About five fit in a frame: cut the list between
+two commands. For a fixed number of identical intervals, use this form too, since
+nothing in the repeated form says how many.
+
+## Limits
+
+A value out of limits makes SET_PROGRAM, or the configuration, fail as a whole: the
+frame is refused and nothing is programmed **[p. 50]**. The builders of the library
+raise an error before anything is sent.
+
+| | Shortest | Longest |
+| --- | --- | --- |
+| Distance, public | 100 m | 50,000 m (more on recent firmware) |
+| Distance, proprietary | 100 m | 999,999 m |
+| Time | 20 s | 9:59:59 |
+| Calories | 5 | 65,535 |
+| Interval, time | 20 s | 59:59 |
+| Interval, calories | 5 | 999 |
+| Rest | 0 | 9:55 |
+| Number of splits | 1 | 50 (30 on PM3 and PM4) |
+
+**[p. 50-51]** The split causes most refusals: it cannot exceed the goal, nor cut it in
+more than 50 parts. A 200 m sprint with the usual 500 m split is refused with error 65.
+Send a split with every goal.
+
+## After the command
+
+The reply to a screen command says that it was received. The screen itself is drawn by
+another task, two to five times a second: wait a second, or read GET_SCREEN_STATUS
+(`86` inside a wrapper) until it returns 0 **[p. 65]**.
+
+## Terminate
+
+```text
+> F1 76 04 13 02 01 02 60 F2
+
+13 02 01 02             workout screen, terminate
+```
+
+## Display units
+
+The same command changes what the monitor shows, without touching the workout
+**[p. 107-108]**:
+
+```text
+> F1 76 04 13 02 01 20 42 F2
+
+13 02 01 20             workout screen, value 20 hexadecimal = 32: watts
+```
+
+| Value | Shows |
+| --- | --- |
+| 30 (`1E`) | time and metres |
+| 31 (`1F`) | pace per 500 m |
+| 32 (`20`) | watts |
+| 33 (`21`) | calories per hour |
+| 46 (`2E`) | calories |
+
+The document prints these values in decimal and the bytes in hexadecimal.

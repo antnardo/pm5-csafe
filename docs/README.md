@@ -1,0 +1,62 @@
+# CSAFE on the Concept2 PM5: a guide
+
+CSAFE is the language in which a computer talks to a Concept2 monitor: read the
+distance, reset, program a workout, change the units on the screen. The official
+documents list every command. This guide explains how to use them, with every byte
+accounted for, and says what those documents leave out or get wrong.
+
+It is unofficial and has no link with Concept2.
+
+## Contents
+
+1. [Frames](frames.md): start, checksum, stuffing, limits
+2. [Commands and replies](commands.md): short, long, wrapped, and how the PM answers
+3. [Status and state machine](status.md): the byte that says yes or no
+4. [Workouts](workouts.md): two routes, limits, intervals, display units
+5. [Over USB](usb.md)
+6. [Over Bluetooth](bluetooth.md)
+7. [USB or Bluetooth](usb-or-bluetooth.md): the differences side by side
+8. [What cost us time](what-cost-us-time.md): symptom, cause, remedy
+9. [Errors in the official document](official-document-errors.md)
+
+In a hurry? Read chapter 8, then the chapter of your transport.
+
+## How sure we are
+
+Each fact carries its proof:
+
+| Mark | Meaning |
+| --- | --- |
+| **[p. 12]** | written in the official CSAFE document, revision 0.31, on that page |
+| **[BLE p. 7]** | written in the official Bluetooth document, revision 1.30 |
+| **[real]** | seen by us on a real PM5. The firmware version was not recorded |
+| **[simulator]** | seen by us between our program and a simulated PM5 only |
+| **[assumed]** | our reading, or that of another project. Check it on your monitor |
+
+Page numbers are those printed at the foot of the page.
+
+## What is proven
+
+Seen by us on real PM5 monitors: scanning and connecting over Bluetooth, the rowing
+notifications (0x0031, 0x0032, 0x0033, 0x0036), subscribing to the CSAFE reply
+characteristic, and the raw frame it holds after a command.
+
+**Never seen by us on a real PM5**: everything over USB, programming a workout by either
+route, changing the display units, frames in several writes, replies in several
+notifications, and bit 7 of the status over Bluetooth. That part follows the documents
+and runs against our simulators.
+
+Reports from real monitors are the most useful contribution to this project: the bytes
+sent, the bytes received, the model and the firmware version.
+
+## Official documents
+
+They belong to Concept2 and are not copied here.
+
+- [PM CSAFE Communication Definition][csafe], revision 0.31, linked from the
+  [software development page][dev] of Concept2
+- [PM5 Bluetooth Smart Interface Definition][ble], revision 1.30
+
+[csafe]: https://cms.concept2.com/sites/default/files/2026-03/Concept2%20PM%20CSAFE%20Communication%20Definition.pdf
+[dev]: https://www.concept2.com/support/software-development
+[ble]: https://www.concept2.cn/files/pdf/us/monitors/PM5_BluetoothSmartInterfaceDefinition.pdf
