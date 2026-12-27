@@ -12,16 +12,16 @@ D0 07 00   workout duration, 80 its unit (metres)
     python examples/live_measurements.py 430000000
 """
 
-import sys
+import argparse
 import time
 
 from pm5_csafe.bluetooth import ADDITIONAL_STROKE, GENERAL_STATUS, BluetoothLink
 from pm5_csafe.readings import additional_stroke, general_status
 
-if len(sys.argv) != 2:
-    raise SystemExit("give the number shown on the Connect screen")
+parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+parser.add_argument("number", help="the number on the Connect screen")
 
-with BluetoothLink(sys.argv[1]) as pm5:
+with BluetoothLink(parser.parse_args().number) as pm5:
     pm5.set_sample_rate(1)  # every 500 ms
     pm5.subscribe(GENERAL_STATUS, lambda data: print(general_status(data)))
     pm5.subscribe(ADDITIONAL_STROKE, lambda data: print(additional_stroke(data)))

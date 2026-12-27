@@ -1,5 +1,6 @@
 """The frames printed in the guide, the README and the examples are right."""
 
+import os
 import re
 import subprocess
 import sys
@@ -82,6 +83,15 @@ def test_printed_measurements_are_the_real_output(name: str) -> None:
         assert len(frames) == 2
         for frame in frames:
             assert frame.hex(" ").upper() in printed
+
+
+def test_asking_for_help_never_opens_bluetooth(tmp_path: Path) -> None:
+    (tmp_path / "bleak.py").write_text('raise ImportError("no radio here")')
+    script = ROOT / "python" / "examples" / "live_measurements.py"
+    environment = {**os.environ, "PYTHONPATH": str(tmp_path)}
+    done = subprocess.run([sys.executable, script, "--help"], capture_output=True, text=True, env=environment)
+    assert (done.returncode, done.stderr) == (0, "")
+    assert "Connect screen" in done.stdout
 
 
 def test_check_monitor_never_mixes_the_routes() -> None:
