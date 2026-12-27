@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.13", "3.14"]
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --all-extras
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest
+
+  arduino:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install the ESP32 core and ArduinoBLE
+        run: |
+          arduino-cli config init
+          arduino-cli config set network.connection_timeout 600s
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.3.5 arduino:avr
+          arduino-cli lib install ArduinoBLE@2.1.0
+      - name: Compile the examples for the ESP32
+        run: |
+          for sketch in examples/*/; do
+            arduino-cli compile --fqbn esp32:esp32:esp32 --library . "$sketch"
+          done
+      - name: Compile the core for a small board
+        run: arduino-cli compile --fqbn arduino:avr:mega --library . examples/Frames
