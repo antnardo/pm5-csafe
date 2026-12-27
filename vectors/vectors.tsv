@@ -79,6 +79,19 @@ public	distance 99 0	error	CSAFE p.50-51: the shortest is 100 m
 public	distance 50001 0	error	CSAFE p.50-51: public limit
 public	distance 2000 2001	error	CSAFE p.50-51: split longer than the goal
 fixed	distance 10000 100	error	CSAFE p.50-51: 100 splits
+public	distance 500 100	21 03 F4 01 24 1A 07 05 05 80 64 00 00 00 24 02 00 00	CSAFE p.50: the shortest split
+public	distance 500 99	error	CSAFE p.50: a split of 100 m at least
+public	distance 500 50	error	CSAFE p.50: a split of 100 m at least
+public	time 600 20	20 03 00 0A 00 1A 07 05 05 00 D0 07 00 00 24 02 00 00	CSAFE p.50: the shortest split
+public	time 600 19	error	CSAFE p.50: a split of 20 s at least
+fixed	time 600 15	error	CSAFE p.50: a split of 20 s at least
+fixed	calories 100 5	76 18 01 01 0A 03 05 40 00 00 00 64 05 05 40 00 00 00 05 14 01 01 13 02 01 01	CSAFE p.50: the shortest split
+fixed	calories 100 4	error	CSAFE p.50: a split of 5 calories at least
+fixed	calories 100 3	error	CSAFE p.50: a split of 5 calories at least
+fixed	distance 200000 60000	76 18 01 01 03 03 05 80 00 03 0D 40 05 05 80 00 00 EA 60 14 01 01 13 02 01 01	CSAFE p.50: the longest split
+fixed	distance 200000 60001	error	CSAFE p.50: a split of 60000 m at most
+fixed	time 7200 5400	76 18 01 01 05 03 05 00 00 0A FC 80 05 05 00 00 08 3D 60 14 01 01 13 02 01 01	CSAFE p.50: the longest split
+fixed	time 7200 5401	error	CSAFE p.50: a split of 1:30:00 at most
 fixed	time 19 0	error	CSAFE p.50-51: the shortest is 20 s
 interval	calories 1000 10	error	CSAFE p.50-51: 999 at most
 interval	distance 500 596	error	CSAFE p.50-51: 9:55 of rest at most

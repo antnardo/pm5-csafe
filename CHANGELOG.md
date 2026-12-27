@@ -15,4 +15,5 @@ First version, 0.1.0.
 - Test vectors shared by both.
 - Examples in both languages.
 - Fine time and distance.
+- Splits out of the limits of the document are refused before being sent.
 - Guide to CSAFE on the PM5.

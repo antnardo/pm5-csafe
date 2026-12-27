@@ -74,6 +74,7 @@ _INTERVAL = {
 _INTERVAL_TYPE = {Goal.TIME: 0, Goal.DISTANCE: 1, Goal.CALORIES: 6}
 _FIXED_LIMITS = {Goal.TIME: (20, 35999), Goal.CALORIES: (5, 65535), Goal.DISTANCE: (100, 999_999)}
 _INTERVAL_LIMITS = {Goal.TIME: (20, 3599), Goal.CALORIES: (5, 999), Goal.DISTANCE: (100, 999_999)}
+_SPLIT_LIMITS = {Goal.TIME: (20, 5400), Goal.CALORIES: (5, 65535), Goal.DISTANCE: (100, 60_000)}
 _USUAL_SPLIT = {Goal.TIME: 300, Goal.CALORIES: 20, Goal.DISTANCE: 500}
 
 
@@ -91,10 +92,10 @@ class Interval:
             raise ValueError(f"the rest must be 0 to {MAX_REST} seconds")
 
 
-def _check(goal: Goal, amount: int, limits: dict[Goal, tuple[int, int]]) -> None:
+def _check(goal: Goal, amount: int, limits: dict[Goal, tuple[int, int]], what: str = "") -> None:
     low, high = limits[goal]
     if not low <= amount <= high:
-        raise ValueError(f"{goal.name.lower()} must be {low} to {high}, not {amount}")
+        raise ValueError(f"{goal.name.lower()} {what}must be {low} to {high}, not {amount}")
 
 
 def default_split(goal: Goal, amount: int) -> int:
@@ -105,7 +106,8 @@ def default_split(goal: Goal, amount: int) -> int:
 def _checked_split(goal: Goal, amount: int, split: int | None) -> int:
     if split is None:
         return default_split(goal, amount)
-    if split <= 0 or split > amount or amount > split * MAX_SPLITS:
+    _check(goal, split, _SPLIT_LIMITS, "split ")
+    if split > amount or amount > split * MAX_SPLITS:
         raise ValueError(f"the split must not exceed the goal nor make more than {MAX_SPLITS} splits")
     return split
 
@@ -126,7 +128,8 @@ def public(goal: Goal, amount: int, split: int | None = None) -> bytes:
     limits = _FIXED_LIMITS | {Goal.DISTANCE: (100, 50_000)}
     _check(goal, amount, limits)
     if goal is Goal.CALORIES:
-        # The public split has no calorie form, so none is sent.
+        # The public split has no calorie form, so none is sent. What a PM5 then does with
+        # the split it remembers from the workout before is unknown.
         if split is not None:
             raise ValueError("the public route has no calorie split")
         return long(Cmd.SET_CALORIE_GOAL, amount.to_bytes(2, "little")) + long(Cmd.SET_PROGRAM, bytes(2))

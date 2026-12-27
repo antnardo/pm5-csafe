@@ -12,14 +12,14 @@ const uint8_t TYPE_VARIABLE = 8;
 
 struct Kind {
   uint8_t fixedType, intervalWorkoutType, intervalType;
-  uint32_t low, highPublic, highFixed, highInterval, usualSplit;
+  uint32_t low, highPublic, highFixed, highInterval, usualSplit, highSplit;
 };
 
 Kind kind(Goal goal) {
   switch (goal) {
-    case Goal::Time: return {5, 6, 0, 20, 35999, 35999, 3599, 300};
-    case Goal::Calories: return {10, 12, 6, 5, 65535, 65535, 999, 20};
-    default: return {3, 7, 1, 100, 50000, 999999, 999999, 500};
+    case Goal::Time: return {5, 6, 0, 20, 35999, 35999, 3599, 300, 5400};
+    case Goal::Calories: return {10, 12, 6, 5, 65535, 65535, 999, 20, 65535};
+    default: return {3, 7, 1, 100, 50000, 999999, 999999, 500, 60000};
   }
 }
 
@@ -27,7 +27,8 @@ bool within(uint32_t value, uint32_t low, uint32_t high) { return value >= low &
 
 bool resolveSplit(Goal goal, uint32_t amount, uint32_t& split) {
   if (split == 0) split = defaultSplit(goal, amount);
-  return split <= amount && amount <= split * MAX_SPLITS;
+  Kind k = kind(goal);  // a split has the same shortest value as a workout
+  return within(split, k.low, k.highSplit) && split <= amount && amount <= split * MAX_SPLITS;
 }
 
 uint32_t raw(Goal goal, uint32_t amount) {
@@ -77,7 +78,9 @@ bool publicWorkout(Contents& out, Goal goal, uint32_t amount, uint32_t split) {
   if (!within(amount, k.low, k.highPublic)) return false;
   const uint8_t program[] = {0, 0};
   if (goal == Goal::Calories) {
-    if (split != 0) return false;  // the public split has no calorie form
+    // The public split has no calorie form. What a PM5 does with the one it remembers
+    // from the workout before is unknown.
+    if (split != 0) return false;
     const uint8_t data[] = {(uint8_t)amount, (uint8_t)(amount >> 8)};
     out.command(cmd::SET_CALORIE_GOAL, data, 2).command(cmd::SET_PROGRAM, program, 2);
     return true;

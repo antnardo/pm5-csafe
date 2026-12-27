@@ -26,6 +26,7 @@ SPLIT_ERROR = 65
 
 # Limits of the public route, tables 18 and 19 of the document.
 _LIMITS = {Goal.TIME: (20, 35999), Goal.DISTANCE: (100, 50_000), Goal.CALORIES: (5, 65535)}
+_SPLIT_LIMITS = {Goal.TIME: (20, 5400), Goal.DISTANCE: (100, 60_000), Goal.CALORIES: (5, 65535)}
 
 _NEXT_STATE = {
     Cmd.RESET: State.READY,
@@ -168,7 +169,10 @@ class FakePm5:
         low, high = _LIMITS[goal]
         if not low <= amount <= high:
             raise _RefusalError(Previous.REJECTED, DURATION_ERROR)
-        if self.split is not None and self.split[0] is goal and not 0 < self.split[1] <= amount:
+        if self.split is None or self.split[0] is not goal:
+            return  # ASSUMED: the split of another kind of workout does not matter
+        split, (low, high) = self.split[1], _SPLIT_LIMITS[goal]
+        if not low <= split <= high or split > amount or amount > split * 50:
             raise _RefusalError(Previous.REJECTED, SPLIT_ERROR)
 
     # ── inside a wrapper ──────────────────────────────────────────────────

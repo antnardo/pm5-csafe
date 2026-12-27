@@ -32,6 +32,16 @@ def test_a_split_longer_than_the_goal_is_refused_and_the_error_kept() -> None:
     assert error.get(Pm.GET_ERROR_VALUE, Wrapper.PUBLIC) == bytes((65, 0))
 
 
+@pytest.mark.parametrize(
+    ("amount", "split", "accepted"), [(500, 100, True), (500, 50, False), (10_000, 100, False)]
+)
+def test_a_split_out_of_limits_is_refused(amount: int, split: int, accepted: bool) -> None:
+    goal = long(Cmd.SET_DISTANCE_GOAL, amount.to_bytes(2, "little") + b"\x24")
+    data = b"\x80" + split.to_bytes(4, "little")
+    frame = goal + wrap(Wrapper.PUBLIC, long(Pm.SET_SPLIT_DURATION, data)) + long(Cmd.SET_PROGRAM, bytes(2))
+    assert ask(FakePm5(), frame.hex()).status.accepted is accepted
+
+
 def test_the_split_outlives_the_workout_and_the_reset() -> None:
     pm = FakePm5()
     ask(pm, public(Goal.DISTANCE, 2000, 500).hex())

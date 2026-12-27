@@ -27,10 +27,11 @@ struct Interval {
 const uint8_t MAX_SPLITS = 50;
 const uint16_t MAX_REST = 595;
 
-// A split the PM accepts: not longer than the goal, not more than 50 of them.
+// A split the PM accepts: not longer than the goal, not more than 50 of them, and at
+// least 100 m, 20 s or 5 calories.
 uint32_t defaultSplit(Goal goal, uint32_t amount);
 
-// `split` = 0 asks for the default one.
+// `split` = 0 asks for the default one. Calories take no split on the public route.
 bool publicWorkout(Contents& out, Goal goal, uint32_t amount, uint32_t split = 0);
 
 void justRow(Contents& out);
