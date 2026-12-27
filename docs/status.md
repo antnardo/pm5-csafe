@@ -5,7 +5,7 @@
 Every reply starts with it. Example, `91`:
 
 ```text
-91 = 1 00 1 0001   in binary: 1001 0001
+91 = 1 0 01 0001   in binary: 1001 0001
 
 bit 7      1      alternates from one frame to the next
 bit 6      0      unused
@@ -13,12 +13,12 @@ bits 5-4   01     verdict on the frame: REJECTED
 bits 3-0   0001   state of the monitor: READY
 ```
 
-| Bits 5-4 | Verdict |
-| --- | --- |
-| `00` | accepted |
-| `10` | rejected: understood, but not possible |
-| `20` | bad: not understood |
-| `30` | not ready |
+| Bits 5-4, in binary | `status & 0x30` | Verdict |
+| --- | --- | --- |
+| 00 | `00` | accepted |
+| 01 | `10` | rejected: understood, but not possible |
+| 10 | `20` | bad: not understood |
+| 11 | `30` | not ready |
 
 | Bits 3-0 | State | Meaning |
 | --- | --- | --- |
@@ -55,8 +55,8 @@ C9 02           answer to GET_ERROR_VALUE, 2 bytes
 15              checksum
 ```
 
-Read it once: reading erases it **[p. 55] [shared]**. Page 126 and the following ones list the
-error numbers.
+Read it once: reading erases it **[shared]**. Page 55 says so for the PM3 only, when it
+does not show errors on its screen. Appendix D, from page 122, lists the error numbers.
 
 ## Bit 7
 

@@ -29,7 +29,7 @@ There are two families, and they do not even agree on the order of bytes:
 | --- | --- | --- |
 | Commands | a few **[p. 55]** | all |
 | Numbers | low byte first | high byte first |
-| USB | yes | limited without a licence **[p. 7-8]** |
+| USB | yes | limited without authentication **[p. 7-8]** |
 | Bluetooth | yes | yes **[p. 7-8]** |
 
 500 m as a split, in both:
@@ -40,8 +40,14 @@ There are two families, and they do not even agree on the order of bytes:
 ```
 
 The document asks programs to use either the public or the proprietary set, not both at
-once **[p. 7, p. 84]**. It also presents the proprietary set as available under a
-licensing agreement **[p. 65]**: read that page before you ship a product.
+once **[p. 7, p. 84]**.
+
+**About the licence.** Page 65 says that a larger set of proprietary commands is available
+to developers who sign a licensing agreement with Concept2, and to ask its support. It
+does not say which commands belong to that set. Page 8 says that Bluetooth gives access to
+all the proprietary commands, while USB asks for authentication. This project uses only
+commands printed in the public document, and contains nothing to authenticate. Before you
+ship a product, ask Concept2.
 
 ## Replies
 

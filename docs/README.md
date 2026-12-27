@@ -27,7 +27,7 @@ Each fact carries its proof:
 
 | Mark | Meaning |
 | --- | --- |
-| **[p. 12]** | written in the official CSAFE document, revision 0.31, on that page |
+| **[p. 12]** | written in the official CSAFE document (see [its revision](#official-documents)), on that page |
 | **[BLE p. 7]** | written in the official Bluetooth document, revision 1.30 |
 | **[real]** | seen by us on a real PM5. The firmware version was not recorded |
 | **[shared]** | seen on real PM5s by another team, over USB, firmware 506 and 878, autumn 2026. They agreed to its publication; we have not repeated it |
@@ -38,7 +38,10 @@ Page numbers are those printed at the foot of the page.
 
 ## What is proven
 
-Seen by us on real PM5 monitors: scanning and connecting over Bluetooth, the rowing
+**The library of this project has only run against simulators.** What we saw on real
+monitors, we saw with an earlier program, on an ESP32, whose lessons are used here.
+
+Seen by us on real PM5 monitors, with that earlier program: scanning and connecting over Bluetooth, the rowing
 notifications (0x0031, 0x0032, 0x0033, 0x0036), subscribing to the CSAFE reply
 characteristic, and the raw frame it holds after a command.
 
@@ -49,7 +52,7 @@ pace, fine measurements.
 **Never seen by us on a real PM5**: everything over USB, programming a workout by either
 route, changing the display units, frames in several writes, replies in several
 notifications, and bit 7 of the status over Bluetooth. That part follows the documents
-and the shared facts, and this code has only run against our simulators.
+and the shared facts.
 
 Reports from real monitors are the most useful contribution to this project: the bytes
 sent, the bytes received, the model and the firmware version.
@@ -58,9 +61,10 @@ sent, the bytes received, the model and the firmware version.
 
 They belong to Concept2 and are not copied here.
 
-- [PM CSAFE Communication Definition][csafe], revision 0.31, linked from the
-  [software development page][dev] of Concept2
-- [PM5 Bluetooth Smart Interface Definition][ble], revision 1.30
+- [PM CSAFE Communication Definition][csafe], 173 pages, linked from the
+  [software development page][dev] of Concept2. Its cover says revision 0.34, 17 July
+  2025; the foot of its pages still says 0.31. It is the same file
+- [PM5 Bluetooth Smart Interface Definition][ble], revision 1.30, 2 March 2022
 
 [csafe]: https://cms.concept2.com/sites/default/files/2026-03/Concept2%20PM%20CSAFE%20Communication%20Definition.pdf
 [dev]: https://www.concept2.com/support/software-development

@@ -4,7 +4,7 @@ There are two routes. Choose one per session, do not mix them **[p. 84]**.
 
 | | Public | Proprietary |
 | --- | --- | --- |
-| Transport | USB and Bluetooth | Bluetooth, USB with a licence |
+| Transport | USB and Bluetooth | Bluetooth, USB in part |
 | Distance, time, calories | yes | yes |
 | Intervals | no | yes |
 | Last step | GO_IN_USE | screen command |
@@ -47,7 +47,14 @@ The goal counts in seconds and the split in hundredths. 300 calories:
 > F1 23 02 2C 01 24 02 00 00 2A F2
 ```
 
-GO_IN_USE goes in its own frame, after SET_PROGRAM has been accepted. If the state is
+This one carries no split: the public command knows time and distance only **[p. 55]**.
+The monitor remembers the split of the workout before (see [limits](#limits)). What it
+does with it on a calorie goal is **unknown**: read the verdict, and the error if it is
+refused.
+
+We send GO_IN_USE in its own frame, as figure 8 does **[p. 63]**: each step then has its
+own verdict. Nothing says that it is required. Py3Row puts it after SET_PROGRAM, in the
+same frame, and real monitors are used that way **[assumed]**. If the state is
 not IN_USE afterwards, the library sends GO_IDLE and GO_IN_USE together, `F1 82 85 07 F2`,
 an idea found in RowingExergame-VR **[assumed]**.
 
@@ -105,7 +112,8 @@ When intervals differ, each one is numbered from 0 and described in turn **[p. 9
 13 02 01 01             after the last one: prepare to row
 ```
 
-The PM5 takes 50 intervals **[p. 50]**. About five fit in a frame: cut the list between
+The PM5 takes 50 intervals **[p. 98]**: the document says it for intervals with
+undefined rest, we apply it to all. About five fit in a frame: cut the list between
 two commands. For a fixed number of identical intervals, use this form too, since
 nothing in the repeated form says how many.
 
@@ -113,7 +121,7 @@ nothing in the repeated form says how many.
 
 A value out of limits makes SET_PROGRAM, or the configuration, fail as a whole: the
 frame is refused and nothing is programmed **[p. 50]**. The builders of the library
-raise an error before anything is sent.
+raise an error before anything is sent. They follow this table:
 
 | | Shortest | Longest |
 | --- | --- | --- |
@@ -121,13 +129,17 @@ raise an error before anything is sent.
 | Distance, proprietary | 100 m | 999,999 m |
 | Time | 20 s | 9:59:59 |
 | Calories | 5 | 65,535 |
-| Interval, time | 20 s | 59:59 |
+| Interval, time | 20 s | 59:59 (99:59:59 for variable intervals, not in the library) |
 | Interval, calories | 5 | 999 |
 | Rest | 0 | 9:55 |
+| Split, distance | 100 m | 60,000 m |
+| Split, time | 20 s | 1:30:00 |
+| Split, calories | 5 | 65,535 |
 | Number of splits | 1 | 50 (30 on PM3 and PM4) |
 
-**[p. 50-51]** The split causes most refusals: it cannot exceed the goal, nor cut it in
-more than 50 parts. A 200 m sprint with the usual 500 m split is refused with error 65.
+**[p. 50-51]** The split causes most refusals: it has its own shortest
+value, cannot exceed the goal, nor cut it in more than 50 parts. 500 m by 50 m is out,
+500 m by 100 m is right. A 200 m sprint with the usual 500 m split is refused with error 65.
 
 **The monitor remembers the split** from one workout to the next, RESET included. After
 2000 m with 500 m splits, a goal of 200 m sent alone is refused with error 65, and

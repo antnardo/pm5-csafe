@@ -10,8 +10,9 @@ explained in the [index](README.md#how-sure-we-are).
 **Symptom.** The program says that the reset was done. The monitor has not moved.
 
 **Cause.** Our first reset wrote `F1 81 81 F2`, waited 10 ms and declared success. Nobody
-read the reply. A successful Bluetooth write only means that the radio delivered the
-bytes: the PM5 can still refuse them. The two replies differ by one bit:
+read the reply. That much is certain, it was in our code; that the PM5 refused those resets
+is our explanation **[assumed]**. A successful Bluetooth write only means that the radio delivered the
+bytes: the PM5 can still refuse them. The two replies differ by one bit **[p. 11]**:
 
 ```text
 < F1 81 81 F2      accepted
@@ -101,7 +102,7 @@ read the error.
 **Symptom.** After one silence, every answer belongs to the question before. A refusal is
 charged to the wrong command.
 
-**Cause.** The reply was late, not lost. It is accepted as the answer to the next
+**Cause.** The reply was late, not lost **[simulator]**. It is accepted as the answer to the next
 question, whose own reply waits for the one after. Bit 7 does not help here: after a
 silence, was the frame lost, or only its reply? Bit 7 has changed in one case and not
 in the other.
@@ -137,9 +138,10 @@ Never look at a piece by itself: only a complete frame has a checksum.
 
 ## The second notification erases the first
 
-**Symptom.** On the ESP32, long replies lose their beginning, now and then.
+**Symptom.** On the ESP32, a long reply can lose its beginning, now and then. We found it
+by reading and reproduced it **[simulator]**; we have not seen it on a real monitor.
 
-**Cause.** ArduinoBLE keeps one value per characteristic. If both notifications arrive
+**Cause.** ArduinoBLE 2.1.0 keeps one value per characteristic: this is in its source. If both notifications arrive
 between two passes of `loop()`, only the second remains.
 
 **Remedy.** Do not poll `valueUpdated()`. Give the characteristic a `BLEUpdated` handler,
@@ -147,30 +149,34 @@ called for each notification, and collect the bytes there.
 
 ## Some distances are refused, and no one sees why
 
-**Symptom.** 2000 m works, 340 m is refused. So is 12,900 m.
+**Symptom.** 8000 m works, 8100 m is refused. So is 8600 m.
 
-**Cause.** The checksum was not stuffed. The goal, SET_PROGRAM and GO_IN_USE, for 340 m:
+**Cause.** The checksum was not stuffed. 8100 m with 500 m splits:
 
 ```text
-F1 21 03 54 01 24 24 02 00 00 85 F0 F2       damaged: the checksum F0 is not stuffed
-F1 21 03 54 01 24 24 02 00 00 85 F3 00 F2    right
+damaged: F1 21 03 A4 1F 24 1A 07 05 05 80 F4 01 00 00 24 02 00 00 F3 F2
+right:   F1 21 03 A4 1F 24 1A 07 05 05 80 F4 01 00 00 24 02 00 00 F3 03 F2
 ```
 
-`F0` announces an extended frame, `F2` the end: inside, neither can travel as it is. Our
-simulator made the mistake when reading: 776 of the 49,901 distances from 100 to 50,000 m were refused
-**[simulator]**.
+`F2` is the end and `F3` announces a stuffed byte: inside, neither can travel as it is.
+With the default splits of this library, 764 of the 49,901 distances from 100 to 50,000 m
+have such a checksum. Our simulator made the mistake when reading, and refused about as
+many **[simulator]**.
 
-**Remedy.** Stuff the checksum like the rest, `F3 00` here. And test *all* the distances
+**Remedy.** Stuff the checksum like the rest, `F3 03` here. And test *all* the distances
 against an independent decoder: a few round numbers prove nothing.
 
 ## A green test that proved nothing
 
-**Symptom.** 18 checks out of 18 passed, on a program that did not work.
+**Symptom.** 18 checks out of 18 passed, workouts included. The simulator had not accepted a
+single workout **[simulator]**.
 
-**Cause.** The program and the simulator had been written by the same people, with the
-same misreading on both sides. Two faults that cancel each other out look like success.
+**Cause.** The simulator cut the goal at its first zero byte and refused the frame. The
+program then tried its fallback, GO_IDLE and GO_IN_USE, which brought the state IN_USE. The
+test looked at the state only.
 
-**Remedy.** Test against bytes that come from elsewhere. The vectors of this project take
+**Remedy.** Check what you asked for, not a consequence that has other causes: the verdict
+of the goal frame, then the goal read back. Test against bytes that come from elsewhere. The vectors of this project take
 the sample frames of the official document, once
 [their checksums have been verified](official-document-errors.md). And break the code on
 purpose, once, to see each test fail.
@@ -179,7 +185,8 @@ purpose, once, to see each test fail.
 
 **Symptom.** After a write, the reading that follows in the same reply disappears.
 
-**Cause.** Reads return code, *byte count*, data. Writes return their code alone. A
+**Cause.** Reads return code, *byte count*, data. Writes return their code alone
+**[p. 85-98] [shared]**. A
 parser that always expects a count swallows what follows:
 
 ```text
@@ -237,7 +244,7 @@ that can be repeated safely: "goal = 2000 m" can, "next interval" cannot.
 **Cause.** One of these:
 
 - **RESET programs nothing** and shows nothing. It only cleans up.
-- **SET_PROGRAM does not start.** GO_IN_USE must follow, in a frame of its own.
+- **SET_PROGRAM does not start.** GO_IN_USE must follow **[p. 63]**.
 - On the proprietary route, the last command is missing: `13 02 01 01`.
 - **Impatience.** The reply to a screen command comes at once, the screen later, up to a
   second **[p. 65]**. After GO_IN_USE, the old goal stays about 850 ms **[shared]**.
@@ -271,8 +278,8 @@ order.
 
 **Symptom.** "Prepare to row" is accepted without effect.
 
-**Cause.** `13 01 AA`, sent alone in a frame. Outside a wrapper, `13` is SET_TIMEOUT. Inside
-`76`, it is SET_SCREEN_STATE, and it takes two bytes, a screen type and a value:
+**Cause.** `13 01 AA`, sent alone in a frame. Outside a wrapper, `13` is SET_TIMEOUT **[p. 53]**. Inside
+`76`, it is SET_SCREEN_STATE **[p. 78]**, and it takes two bytes, a screen type and a value:
 
 ```text
 F1 76 04 13 02 01 01 63 F2
@@ -313,7 +320,8 @@ share a serial number: a single PM5 gives five **[shared]**.
 
 ## Bluetooth on macOS
 
-**Symptom.** The program dies without a message, exit code 134. Or it no longer finds a
+**Symptom.** The program dies without a message, exit code 134: seen on our
+computer, before any monitor was reached. Or it no longer finds a
 monitor whose address was carefully noted on another computer.
 
 **Cause.** The terminal does not have the Bluetooth permission, and the system kills the

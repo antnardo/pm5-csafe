@@ -51,10 +51,9 @@ void loop() { BLE.poll(); }
 
 ## Before you rely on it
 
-Reading notifications and CSAFE replies over Bluetooth was done on real monitors.
-**Programming workouts, changing units and everything over USB have only run against
-simulators**, by the official document and by facts
-that another team saw on real monitors. The guide marks each fact with its proof:
+**This library has only run against simulators, never against a real PM5.** It follows the
+official document, what an earlier program of ours saw on real monitors over Bluetooth
+(measurements and replies, not workouts), and what another team saw on theirs over USB. The guide marks each fact with its proof:
 [what is proven](docs/README.md#what-is-proven). If you try it on your PM5, please open
 an issue with the bytes, the model and the firmware version, whether it works or not.
 
@@ -102,10 +101,13 @@ REJECTED 65 the split does not suit the workout
 ```
 
 With a real one, add `--usb` or `--bluetooth 430000000`. `check_monitor.py` tries the main
-functions one after the other and sums up what worked:
+functions one after the other and sums up what worked. It tries one route at a time,
+because Concept2 asks programs not to mix them: turn the monitor off and on
+between the two.
 
 ```bash
-python python/examples/check_monitor.py --bluetooth 430000000
+python python/examples/check_monitor.py --route public --bluetooth 430000000
+python python/examples/check_monitor.py --route proprietary --bluetooth 430000000
 ```
 
 To read any frame:

@@ -19,8 +19,8 @@ first name that starts with `PM5` programs the neighbour's. On macOS and iOS, th
 address given by the system is not that of the monitor and changes from one computer to
 another: only the name is stable.
 
-A PM5 accepts one connection **[BLE p. 6]**: if it is invisible, look for the phone that
-holds it. It forgets everyone when it goes to sleep.
+A PM5 seems to accept one connection at a time: if it is invisible, look for the phone
+that holds it **[assumed]**. It forgets its pairing when it powers down **[BLE p. 6]**.
 
 ## Services
 
@@ -108,8 +108,8 @@ A heart rate of 255 means that there is no belt **[p. 18]**.
 
 ## On an ESP32, with ArduinoBLE
 
-Three behaviours of the library (read in the source of version 2.1.0) explain most
-surprises:
+Three behaviours of the library explain most surprises. We read them in the source of
+version 2.1.0, without a real monitor **[simulator]**:
 
 - `readValue()` asks the PM5 **only if the last notification has been read**. Otherwise
   it returns that notification, from memory.

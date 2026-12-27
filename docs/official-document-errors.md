@@ -1,6 +1,7 @@
 # Errors in the official document
 
-This list concerns the [CSAFE document](README.md#official-documents), revision 0.31. We
+This list concerns the [CSAFE document](README.md#official-documents), revision 0.34 of
+17 July 2025 (its pages are marked 0.31). We
 recomputed the checksum of each of its sample frames. Most are right: a program that
 disagrees with one of the frames below is not necessarily at fault.
 
