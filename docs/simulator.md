@@ -42,9 +42,9 @@ Without a setting, it behaves as the two monitors we had in hand, firmware 39 an
 
 | Behaviour | Proof |
 | --- | --- |
-| Rowing without a workout: OFFLINE, every reading answered, every public order refused, until Menu or terminate | **[real]** |
+| Rowing without a workout: OFFLINE, every reading answered, every public order refused, until Menu or terminate | **[real]**, a goal **[shared]** |
 | Orders in a wrapper are refused then too, except terminate | **[assumed]** |
-| The clock starts with the first stroke | **[shared]** |
+| The clock starts with the first stroke | **[real]** |
 | When rowing stops, the pace, the power, the rate and the ordinary time stay on the screen, while the fine time goes on | **[real]** |
 | A goal shorter than the split left by the workout before is refused | **[real]** |
 | So is any goal of another kind than that split. Seen for 2 minutes and for 300 calories after 500 m; longer ones were not tried | **[assumed]** |

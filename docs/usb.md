@@ -1,13 +1,14 @@
 # Over USB
 
-No part of this chapter has been seen by us on a real monitor. It follows the official
-document, other public projects, and what another team saw on its monitors **[shared]**.
+We have used this link on two monitors, firmware 39 and 908. What we have not checked
+ourselves comes from the official document, from other public projects, or from another
+team **[shared]**.
 
 ## Finding the monitor
 
 The PM is a HID device: no driver to install. Its vendor number is `17A4`. The product
-number depends on the monitor, and public traces show `0001`, `0003` and `000A`, and recent PM5s
-give `005F` **[shared]**.
+number depends on the monitor: our rower gives `0003` and our SkiErg `0023` **[real]**, public
+traces show `0001` and `000A`, and other PM5s give `005F` **[shared]**.
 **Compare the vendor only**, and choose between several monitors by serial number.
 
 A HID library lists the same device several times, once per usage. A PM5 gives five
@@ -54,7 +55,7 @@ When reading, offer a buffer for 501 bytes.
 Step 2 is easily forgotten. Without it, one lost second makes every later reply answer
 the question before.
 
-One written report brings one reply, in 4 to 12 ms **[shared]**.
+A reply comes 4 to 13 ms after the report, over 617 exchanges **[real]**.
 
 ## What USB cannot do
 

@@ -135,8 +135,8 @@ The document shows `21` for kilometres and `58` for watts **[p. 86]**. `24` for 
 comes from other projects, and is what this library sends **[assumed]**.
 
 GET_PACE is in seconds per **kilometre**, not per 500 m, with the unit code `39`. The
-document does not say it. Checked against the power within 0.4 %: 47 W came with 196 s per
-500 m **[shared]**. 2:00 per 500 m arrives as 240. The Bluetooth notification 0x0032, on the contrary, is in hundredths of a second per 500 m
+document does not say it. The power read at the same time confirms it: 59 W came with 362 s
+per kilometre, and the formula gives 362.1 **[real]**. 2:00 per 500 m arrives as 240. The Bluetooth notification 0x0032, on the contrary, is in hundredths of a second per 500 m
 **[p. 18]**.
 
 To check a pace against a power: `watts = 2.8 / pace³`, with the pace in seconds per
@@ -202,9 +202,9 @@ AE 01 00 00  03         000001AE = 430, plus 3: 433 tenths, 43.3 m
 ```
 
 The first four bytes move only with whole seconds and whole metres. **Add the fifth**, or
-the fraction is lost **[shared]**. Inside a proprietary wrapper the same commands return
+the fraction is lost **[real]**. Inside a proprietary wrapper the same commands return
 four bytes, high byte first **[p. 68-70]**.
 
 When the workout has a distance goal, this distance is what **remains** to row, not what
-has been rowed. Without a goal, it counts up **[shared]**. In the same way, the time counts
+has been rowed. Without a goal, it counts up **[real]**. In the same way, the time counts
 down on a time goal **[real]**: `E0 2E 00 00 00` before the first stroke of 2 minutes.

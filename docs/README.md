@@ -50,14 +50,15 @@ Seen by us on real PM5 monitors, with an earlier program on an ESP32: scanning a
 notifications (0x0031, 0x0032, 0x0033, 0x0036), subscribing to the CSAFE reply
 characteristic, and the raw frame it holds after a command.
 
-Seen by another team on two to four PM5 monitors, over USB **[shared]**: the public route
-of workouts and its refusals, the reset and the states that refuse it, the units of the
-pace, fine measurements.
+Still known to us only by another team, over USB **[shared]**: the numbers 123, 160, 161
+and 384 on the screen, the five entries of a monitor in a HID list, the reply cut in
+report 1, the split that survives RESET, the goal refused while OFFLINE. They saw the rest
+of the public route before us; we have since seen it too.
 
 **Also seen by us**, on two PM5 (firmware 39 on a rower, over USB and Bluetooth; firmware
 908 on a SkiErg, over USB): programming a workout by the public route, changing the
 display units while rowing, frames in several writes, replies in several notifications,
-and bit 7.
+bit 7, the states that refuse a reset, the unit of the pace and the fine measurements.
 
 **Refused on the firmware 39 monitor**: programming a workout by the proprietary route,
 without a licence, with error 128 on the screen and in the register. Display units and

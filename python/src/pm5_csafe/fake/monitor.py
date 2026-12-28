@@ -153,7 +153,7 @@ class FakePm5:
     def start_rowing(self, speed: float = 4.0, stroke_rate: int = 24, at: float | None = None) -> None:
         """Someone rows, in metres per second, now or from the instant ``at``.
 
-        A programmed workout starts with the first stroke, not with GO_IN_USE [shared].
+        A programmed workout starts with the first stroke, not with GO_IN_USE [real].
         Without one, the monitor opens a free session and turns OFFLINE [real]."""
         with self._lock:
             now = self.now
@@ -477,7 +477,7 @@ class FakePm5:
         session = self.session
         if code in (Pm.GET_WORK_TIME, Pm.GET_WORK_DISTANCE):
             # What is left on a goal of this kind [real]. The public wrapper moves by whole
-            # seconds or metres, and a fifth byte holds the rest [shared].
+            # seconds or metres, and a fifth byte holds the rest [real].
             if code == Pm.GET_WORK_TIME:
                 value, unit = session.remaining(Goal.TIME, session.seconds), 100
             else:

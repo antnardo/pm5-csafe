@@ -55,9 +55,9 @@ C9 02           answer to GET_ERROR_VALUE, 2 bytes
 15              checksum
 ```
 
-Reading erased it on one monitor **[shared]**, not on ours, a PM5 with firmware 39 or 908,
-where it kept the first error **[real]**. Page 55 says so for the PM3 only, when it
-does not show errors on its screen. See [error numbers](errors.md).
+Reading does not erase it: with firmware 39 and 908 it kept the first error **[real]**.
+Another monitor erased it **[shared]**, so do not count on either. Page 55 says so for the
+PM3 only, when it does not show errors on its screen. See [error numbers](errors.md).
 
 ## Bit 7
 

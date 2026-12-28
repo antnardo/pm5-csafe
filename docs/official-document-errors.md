@@ -83,13 +83,13 @@ The value itself is in millimetres per second.
   is about one packet.
 - That the Bluetooth reply is a complete frame, with its flags and checksum. It is
   **[real]**.
-- That RESET is refused during a workout **[shared]**. It is absent from figure 7.
-- The unit of GET_PACE: seconds per kilometre, code `39` **[shared]**.
+- That RESET is refused during a workout **[real]**. It is absent from figure 7.
+- The unit of GET_PACE: seconds per kilometre, code `39` **[real]**.
 - What a refused frame returns: the status, and what was answered before the command
   refused **[real]**.
-- That the split outlives the workout **[shared]**.
-- That the fine distance counts down on a distance goal **[shared]**, and the fine time on
-  a time goal **[real]**.
+- That the split outlives the workout **[real]**, RESET included **[shared]**.
+- That the fine distance counts down on a distance goal, and the fine time on a time goal
+  **[real]**.
 
 In the Bluetooth document, page 12 gives the rowing service the name of the control
 service constant, and page 15 gives an average in calories where page 27 has calories per

@@ -5,7 +5,7 @@ The frames are the same. Everything around them differs.
 | | USB | Bluetooth |
 | --- | --- | --- |
 | Monitors | PM3, PM4, PM5 | PM5 |
-| One exchange | 4 to 12 ms **[shared]** | not measured on a real monitor |
+| One exchange | 4 to 13 ms **[real]** | about 195 ms from a Mac **[real]** |
 | Finding it | vendor number `17A4` | name `PM5` and serial number |
 | To do on the monitor | nothing | open the Connect screen |
 | Connections | one program | one **[assumed]** |

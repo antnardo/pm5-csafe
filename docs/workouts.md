@@ -143,8 +143,9 @@ value, cannot exceed the goal, nor cut it in more than 50 parts. Our two monitor
 500 m by 100 m is right. A 200 m sprint with the usual 500 m split is refused with error 65.
 
 **The monitor remembers the split** from one workout to the next, RESET included. After
-2000 m with 500 m splits, a goal of 200 m sent alone is refused with error 65, and
-nothing in your frame explains it **[shared]**. Send a split with every goal.
+2000 m with 500 m splits, a goal of 200 m sent alone is refused with error 65, and nothing
+in your frame explains it **[real]**; that RESET keeps it is **[shared]**. Send a split
+with every goal.
 
 ## After the command
 
@@ -152,14 +153,14 @@ The reply to a screen command says that it was received. The screen itself is dr
 another task, two to five times a second: wait a second, or read GET_SCREEN_STATUS
 (`86` inside a wrapper) until it returns 0 **[p. 65]**.
 
-On the public route, the monitor still shows the previous goal about 850 ms after
-GO_IN_USE **[shared]**. To be sure that the new one was taken, read the
+On the public route, the monitor still gives the previous goal for up to a second after
+GO_IN_USE **[real]**. To be sure that the new one was taken, read the
 [fine distance](commands.md#time-to-the-hundredth-distance-to-the-decimetre) for up to
 two seconds: before the first stroke, it must equal the goal. It may not: a session
-already started can leave its distance behind. 500 m programmed after 73 m rowed left
-427 m to go **[shared]**.
+already started can leave its distance behind. 500 m programmed after a short row left
+451 m to go **[real]**.
 
-The clock starts at the **first stroke**, not at GO_IN_USE **[shared]**. A time that stays
+The clock starts at the **first stroke**, not at GO_IN_USE **[real]**: 15 s of waiting left it at zero. A time that stays
 at zero is not a fault.
 
 ## Terminate

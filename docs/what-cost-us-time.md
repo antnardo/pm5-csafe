@@ -43,7 +43,7 @@ F1 81 81 F2        byte 0 is the start flag, the status is byte 1
 **Symptom.** A reset reported as refused, at random, on a monitor that did reset.
 
 **Cause.** The reset is two frames. Outside a workout, the first one has nothing to end:
-a real monitor refuses it **[shared]**.
+a real monitor refuses it **[real]**.
 
 ```text
 > F1 86 86 F2      GO_FINISHED
@@ -66,7 +66,7 @@ sets it, any other accepted frame changes it. And subscribe rather than read aga
 **Symptom.** The reset works on the bench. In a real session, as soon as someone has
 rowed, it is refused.
 
-**Cause.** RESET is refused while a workout is in progress **[shared]**. On the bench,
+**Cause.** RESET is refused while a workout is in progress **[real]**. On the bench,
 nobody rows, and the monitor is always in READY.
 
 **Remedy.** GO_FINISHED first. Outside a workout it is refused, without effect: ignore
@@ -86,7 +86,7 @@ programmed workout. Menu gets the monitor back, or
 **Symptom.** A 200 m goal is refused. The same frame was accepted the day before.
 
 **Cause.** The monitor keeps the split of the last workout, and refuses any shorter goal,
-with error 65 **[shared]**. The refusal is a bare status: nothing in it names the split.
+with error 65 **[real]**. The refusal is a bare status: nothing in it names the split.
 
 ```text
 > F1 21 03 C8 00 24 24 02 00 00 E8 F2      200 m, no split
@@ -214,7 +214,7 @@ purpose, once, to see each test fail.
 **Symptom.** After a write, the reading that follows in the same reply disappears.
 
 **Cause.** Reads return code, *byte count*, data. Writes return their code alone
-**[p. 85-98] [shared]**, or nothing at all on our monitors for the public ones **[real]**. A
+**[p. 85-98]**, seen for the proprietary ones **[real]**, or nothing at all on our monitors for the public ones **[real]**. A
 parser that always expects a count swallows what follows:
 
 ```text
@@ -275,8 +275,9 @@ that can be repeated safely: "goal = 2000 m" can, "next interval" cannot.
 - **SET_PROGRAM does not start.** GO_IN_USE must follow **[p. 63]**.
 - On the proprietary route, the last command is missing: `13 02 01 01`.
 - **Impatience.** The reply to a screen command comes at once, the screen later, up to a
-  second **[p. 65]**. After GO_IN_USE, the old goal stays about 850 ms **[shared]**.
-- **Someone was rowing.** The monitor is OFFLINE and ignores the program **[shared]**.
+  second **[p. 65]**. After GO_IN_USE, the old goal stays about a second **[real]**.
+- **Someone was rowing.** The monitor is OFFLINE. It refuses RESET and the state orders
+  **[real]**, and the program too **[shared]**.
 - The frame was refused as a whole, because of the split, and nobody read the status.
 
 **Remedy.** Check the *state* after GO_IN_USE, not only the verdict: it must be IN_USE,
@@ -286,8 +287,9 @@ that can be repeated safely: "goal = 2000 m" can, "next interval" cannot.
 
 **Symptom.** 500 m are programmed, everything is accepted, and the monitor shows 427 m.
 
-**Cause.** Two facts together **[shared]**. On a distance goal the monitor counts down, so
-the distance it gives is what remains. And a session already started had left its 73 m.
+**Cause.** Two facts together **[real]**, though this case is another team's **[shared]**.
+On a distance goal the monitor counts down, so the distance it gives is what remains. And
+a session already started had left its 73 m.
 
 **Remedy.** Before the first stroke, read the fine distance and compare it with the goal.
 Do not take it for the distance rowed.
@@ -297,7 +299,7 @@ Do not take it for the distance rowed.
 **Symptom.** The time read through `1A A0` moves by whole seconds, in hundredths.
 
 **Cause.** The answer has five bytes, and the program read four. The fifth holds the
-fraction **[shared]**: `80 0C 00 00 61` is 3200 + 97, 32.97 s.
+fraction **[real]**: `80 0C 00 00 61` is 3200 + 97, 32.97 s.
 
 **Remedy.** Add the fifth byte. The proprietary wrapper has only four, and in the other
 order.
@@ -327,7 +329,7 @@ F1 76 04 13 02 01 01 63 F2
 | Split, `1A 05` | hundredths of a second, or metres | low first |
 | Duration, `76 03` | hundredths of a second, or metres | **high first** |
 | Rest, `76 04` | seconds | high first |
-| Pace, `A6` | seconds per kilometre **[shared]** | low first |
+| Pace, `A6` | seconds per kilometre **[real]** | low first |
 | Pace, `0032` | hundredths of a second per 500 m | low first |
 | Distance, `A1` | metres | low first |
 | Distance, `0031` | tenths of a metre | low first |
