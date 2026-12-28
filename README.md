@@ -181,6 +181,7 @@ F2                 stop
 | Task | Python | Arduino |
 | --- | --- | --- |
 | Build and explain a frame | `python -m pm5_csafe` | [Frames](examples/Frames/Frames.ino) |
+| Explain an error number | `python -m pm5_csafe --error 65-1000` | |
 | Read state and measurements | [read_state.py](python/examples/read_state.py) | [ReadState](examples/ReadState/ReadState.ino) |
 | Receive measurements | [live_measurements.py](python/examples/live_measurements.py) | [LiveMeasurements](examples/LiveMeasurements/LiveMeasurements.ino) |
 | Reset | [reset.py](python/examples/reset.py) | [Reset](examples/Reset/Reset.ino) |

@@ -57,7 +57,7 @@ C9 02           answer to GET_ERROR_VALUE, 2 bytes
 
 Reading erased it on one monitor **[shared]**, not on ours, a PM5 with firmware 39 or 908,
 where it kept the first error **[real]**. Page 55 says so for the PM3 only, when it
-does not show errors on its screen. Appendix D, from page 122, lists the error numbers.
+does not show errors on its screen. See [error numbers](errors.md).
 
 ## Bit 7
 

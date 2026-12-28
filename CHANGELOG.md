@@ -17,6 +17,8 @@ First version, 0.1.0.
 - Fine time and distance.
 - Splits out of the limits of the document are refused before being sent.
 - Guide to CSAFE on the PM5.
+- `python -m pm5_csafe --error 65-1000` explains an error number, and a page of the guide
+  lists the usual ones.
 - Simulated monitor: a rower and a workout that goes on in time (`start_rowing`, `wait`),
   the delays between states, calories, `Quirks`, several monitors and addresses
   (`FakeChain`), and methods to redefine for the commands it does not know.

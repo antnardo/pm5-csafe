@@ -19,6 +19,7 @@ It is unofficial and has no link with Concept2.
 8. [What cost us time](what-cost-us-time.md): symptom, cause, remedy
 9. [Errors in the official document](official-document-errors.md)
 10. [The simulated monitor](simulator.md): write and test without a rowing machine
+11. [Error numbers](errors.md): what `65-1000` on the screen means
 
 In a hurry? Read chapter 8, then the chapter of your transport.
 

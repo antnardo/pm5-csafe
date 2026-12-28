@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from pm5_csafe import Monitor
-from pm5_csafe.error_codes import ERRORS
+from pm5_csafe.error_codes import ERRORS, explain_error
 from pm5_csafe.explain import explain, text
 from pm5_csafe.fake import FakeLink, FakePm5
 from pm5_csafe.frame import FrameError, decode
@@ -130,3 +130,35 @@ def test_explain_accounts_for_every_byte() -> None:
 
 def test_error_codes_are_ours_to_say() -> None:
     assert ERRORS[65] == "the split does not suit the workout"
+
+
+def test_the_guide_and_the_program_list_the_same_errors() -> None:
+    page = (ROOT / "docs/errors.md").read_text()
+    rows = re.findall(r"^\| (\d+) \| ([^|]+) \|", page, re.MULTILINE)
+    assert {int(number): meaning for number, meaning in rows} == ERRORS
+
+
+def test_an_error_is_explained_as_the_screen_shows_it() -> None:
+    assert explain_error("65-1000") == "65: the split does not suit the workout (on screen 1000)"
+    assert explain_error("128") == "128: command that needs an authorisation"
+    assert "appendix D" in explain_error("9999")
+    for wrong in ("", "F1", "65-", "-65", "6²"):
+        with pytest.raises(ValueError, match="not an error number"):
+            explain_error(wrong)
+
+
+@pytest.mark.parametrize(
+    ("arguments", "code", "lines"),
+    [
+        (["--error"], 0, len(ERRORS)),
+        (["--error", "64", "65-1000"], 0, 2),
+        (["--error", "x"], 1, 0),
+        ([], 2, 0),
+    ],
+)
+def test_the_program_explains_errors(arguments: list[str], code: int, lines: int) -> None:
+    run = subprocess.run(
+        [sys.executable, "-m", "pm5_csafe", *arguments], capture_output=True, text=True, check=False
+    )
+    assert (run.returncode, len(run.stdout.splitlines())) == (code, lines)
+    assert "Traceback" not in run.stderr
