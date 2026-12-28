@@ -71,12 +71,19 @@ The library is young, and has met few monitors:
 
 | Part | Tried on |
 | --- | --- |
-| Python over USB: status, measurements, reset, workout of the public route, display units | one real PM5, firmware 39, in December 2026 |
-| Python over USB: workouts and intervals of the proprietary route | the same one, which **refused** them, with error 128 |
+| Python over USB: status, measurements, reset, workout of the public route, display units | firmware 39, on a rower |
+| Python over USB: workouts and intervals of the proprietary route | firmware 39, which **refused** them, with error 128 |
 | Python over Bluetooth | the simulator only |
 | Arduino library | the simulator only |
 
-Over Bluetooth we have seen the protocol itself work on that PM5, with programs of our own.
+The protocol itself, with programs of our own, in December 2026:
+
+| Machine | Firmware | Tried over |
+| --- | --- | --- |
+| Rower | 39 | USB and Bluetooth |
+| SkiErg | 908 | USB |
+
+Both behaved the same way.
 The guide marks each fact with its proof: [what is proven](docs/README.md#what-is-proven).
 If you try the library on your PM5, please open an issue with the bytes, the model and the
 firmware version, whether it works or not.

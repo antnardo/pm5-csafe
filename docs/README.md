@@ -39,7 +39,7 @@ Page numbers are those printed at the foot of the page.
 
 ## What is proven
 
-**The Python library has run on one real PM5, over USB** (firmware 39): status, identity,
+**The Python library has run on firmware 39, on a rower, over USB**: status, identity,
 measurements, reset, a workout of the public route read back, display units, terminate.
 Its Bluetooth link and the Arduino library have only run against simulators. The rest of
 what we saw on real monitors, we saw with other programs of ours, whose lessons are used
