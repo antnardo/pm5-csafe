@@ -42,7 +42,8 @@ Without a setting, it behaves as the two monitors we had in hand, firmware 39 an
 
 | Behaviour | Proof |
 | --- | --- |
-| Rowing without a workout: OFFLINE, every order refused, every reading answered | **[real]** |
+| Rowing without a workout: OFFLINE, every reading answered, every public order refused, until Menu or terminate | **[real]** |
+| Orders in a wrapper are refused then too, except terminate | **[assumed]** |
 | The clock starts with the first stroke | **[shared]** |
 | When rowing stops, the pace, the power, the rate and the ordinary time stay on the screen, while the fine time goes on | **[real]** |
 | A goal shorter than the split left by the workout before is refused | **[real]** |
@@ -105,10 +106,19 @@ class WithBattery(FakePm5):
 | `set_screen(kind, value, now)` | SET_SCREEN_STATE |
 | `process(contents)` | the whole frame. Return `b""` to stay silent |
 
-Raise `Refusal(error)` to refuse the frame. `check_goal` and `set_goal` program a workout.
-`session.state_follows = False` detaches the state from the rowing, `session.not_before`
-gives the instant from which strokes count, and `session.idle_rate` slows the clock while
-nobody rows.
+Raise `Refusal(error)` to refuse the frame. Any other exception goes through, so that a
+mistake of yours is not taken for a refusal. `check_goal` and `set_goal` program a workout.
+
+How a workout goes on in time is the part of `Session`. Give yours with
+`FakePm5(session=MySession())`:
+
+| To redefine | When |
+| --- | --- |
+| `counts(now)` | does a stroke given now open the workout? |
+| `next_event(now, until)` | add your own instants, if `counts` changes at one of them |
+| `rates(speed)` | seconds, metres and calories per second, 0 being the speed at rest |
+
+`session.state_follows = False` detaches the state from the rowing.
 
 ## What it does not do
 

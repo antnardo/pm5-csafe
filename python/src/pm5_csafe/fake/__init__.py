@@ -22,10 +22,12 @@ curves, heart rate belts, and the Bluetooth rowing notifications.
 """
 
 from pm5_csafe.fake.links import FakeChain, FakeHid, FakeLink, FakeRadio, Fault
-from pm5_csafe.fake.monitor import FakePm5, Quirks, Refusal
+from pm5_csafe.fake.monitor import DURATION_ERROR, SPLIT_ERROR, FakePm5, Quirks, Refusal
 from pm5_csafe.fake.session import Phase, Rower, Session
 
 __all__ = [
+    "DURATION_ERROR",
+    "SPLIT_ERROR",
     "FakeChain",
     "FakeHid",
     "FakeLink",

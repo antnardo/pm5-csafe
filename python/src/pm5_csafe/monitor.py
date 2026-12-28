@@ -23,7 +23,7 @@ class Refused(Exception):  # noqa: N818 - a verdict of the PM, not a failure of 
         if self.error:
             text += f", error {self.error}: {ERRORS.get(self.error, 'see the official list')}"
         if self.status.state is State.OFFLINE:
-            text += ": someone is rowing, press Menu on the monitor"
+            text += ": someone rowed, press Menu on the monitor or call terminate()"
         return text
 
 
@@ -55,7 +55,8 @@ class Monitor:
         return readings.fine(self.send(readings.FINE))
 
     def last_error(self) -> int | None:
-        """The error behind the last refusal. Reading it clears it."""
+        """The error register. A PM5 keeps the first error there, and reading it does not
+        clear it: after a second refusal, it may tell of an older one."""
         return readings.error_value(self._link.exchange(readings.ERROR_VALUE))
 
     def reset(self) -> Status:

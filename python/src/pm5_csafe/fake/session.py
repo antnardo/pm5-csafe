@@ -9,7 +9,7 @@ between two changes.
 
 from dataclasses import dataclass, field
 from enum import IntEnum
-from math import inf
+from math import inf, nextafter
 
 from pm5_csafe.reply import State
 from pm5_csafe.workouts import Goal
@@ -87,16 +87,10 @@ class Session:
 
     first_stroke: float | None = None
     end: float | None = None
-    reached: bool = False
-    """The workout ended by its goal, not by an order."""
 
-    # For a program that drives the workout by other means: see "Extending it" in the guide.
     state_follows: bool = True
-    """False: rowing and delays leave ``state`` alone."""
-    not_before: float = -inf
-    """Strokes given before this instant do not count."""
-    idle_rate: float = 1.0
-    """Seconds counted per second while nobody rows."""
+    """False: rowing and delays leave ``state`` alone. For a program that drives the
+    monitor by other means: see "Extending it" in the guide."""
 
     _now: float | None = None
     _since: float = 0.0
@@ -106,15 +100,20 @@ class Session:
 
     def enter(self, state: State, instant: float) -> None:
         self.state, self._since = state, instant
+        if state is not State.READY:  # begun, or given up
+            self.ready_to_row = False
+
+    def rearm(self) -> None:
+        """Wait for a first stroke again. The goal and the counters stay."""
+        self.first_stroke = self.end = None
+        self.phase = Phase.WAITING
+        self._last_stroke = -inf
 
     def clear(self) -> None:
         """Counters as before any workout. The goal stays."""
         self.seconds = self.metres = self.calories = self.seconds_at_stroke = 0.0
         self.shown = (0.0, 0)
-        self.first_stroke = self.end = None
-        self.reached = False
-        self.phase = Phase.WAITING
-        self._last_stroke = -inf
+        self.rearm()
 
     def terminate(self, instant: float) -> None:
         self.phase, self.end = Phase.TERMINATED, instant
@@ -133,16 +132,15 @@ class Session:
             now = min([until, *(start for start, _, _ in self.rower.changes)])
         while now < until:
             self._begin(now)
-            following = self._next_event(now, until)
+            following = self.next_event(now, until)
             self._count(now, following)
             now = following
             self._conclude(now)
         self._begin(now)
         self._now = now
 
-    def _counts(self, now: float) -> bool:
-        if now < self.not_before:
-            return False
+    def counts(self, now: float) -> bool:
+        """Does a stroke given now open the workout? Extend it in a subclass."""
         return not self.state_follows or self.state in (
             State.IN_USE,
             State.PAUSED,
@@ -166,29 +164,32 @@ class Session:
                 self.enter(State.MANUAL, now)  # [p. 49]
             elif self.state is State.PAUSED:
                 self.enter(State.IN_USE, now)  # [p. 49] [real]
-        if self.phase is Phase.WAITING and self._counts(now):
+        if self.phase is Phase.WAITING and self.counts(now):
             self.phase, self.first_stroke = Phase.ROWING, now
         if self.phase is Phase.ROWING:
             self._last_stroke = now
             self.shown = speed, stroke_rate
 
-    def _next_event(self, now: float, until: float) -> float:
+    def next_event(self, now: float, until: float) -> float:
+        """The next instant when something changes, ``until`` at the latest. A subclass
+        whose ``counts`` changes at an instant of its own adds it here."""
         instants = [until, self.rower.next_change(now), self._deadline(now)]
-        if self.not_before > now:
-            instants.append(self.not_before)
         if self.phase is Phase.ROWING and self.goal is not None:
             goal, amount = self.goal
-            rate = self._rates(self.rower.pace(now)[0])[goal]
+            rate = self.rates(self.rower.pace(now)[0])[goal]
             if rate > 0:
-                instants.append(now + (amount - self._done(goal)) / rate)
+                # One step of the clock at least, or a clock too coarse for the last
+                # millimetre would stay there for ever.
+                goal_reached = now + (amount - self._done(goal)) / rate
+                instants.append(max(nextafter(now, inf), goal_reached))
         if self.end is not None and self.phase is not Phase.LOGGED:
             instants.append(self.end + LOGGING)
         return max(now, min(instants))
 
-    def _rates(self, speed: float) -> dict[Goal, float]:
-        """Per second: seconds, metres and calories."""
+    def rates(self, speed: float) -> dict[Goal, float]:
+        """Per second: seconds, metres and calories. Extend it in a subclass."""
         if speed <= 0:
-            return {Goal.TIME: self.idle_rate, Goal.DISTANCE: 0.0, Goal.CALORIES: 0.0}
+            return {Goal.TIME: 1.0, Goal.DISTANCE: 0.0, Goal.CALORIES: 0.0}
         calories = calories_per_hour(power(speed)) / 3600
         return {Goal.TIME: 1.0, Goal.DISTANCE: speed, Goal.CALORIES: calories}
 
@@ -199,7 +200,7 @@ class Session:
         if self.phase is not Phase.ROWING:
             return
         speed, _ = self.rower.pace(start)
-        rates, duration = self._rates(speed), end - start
+        rates, duration = self.rates(speed), end - start
         self.seconds += duration * rates[Goal.TIME]
         self.metres += duration * rates[Goal.DISTANCE]
         self.calories += duration * rates[Goal.CALORIES]
@@ -229,7 +230,7 @@ class Session:
     def _conclude(self, now: float) -> None:
         """Goals reached and delays over, at this very instant."""
         if self.phase is Phase.ROWING and self._goal_reached():
-            self.phase, self.end, self.reached = Phase.ENDED, now, True
+            self.phase, self.end = Phase.ENDED, now
             self.seconds_at_stroke = self.seconds
             if self.state_follows:
                 self.enter(State.FINISHED, now)

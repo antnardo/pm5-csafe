@@ -312,7 +312,7 @@ class Shy(FakePm5):
             return super().proprietary_write(code, data, now)
         if data == b"\0":
             raise Refusal(129)
-        self.session.state_follows, self.session.not_before = False, now + data[0]
+        self.session.state_follows = False
         return data
 
     def process(self, contents: bytes) -> bytes:
@@ -328,8 +328,8 @@ def test_a_subclass_adds_commands_refuses_keeps_silent_and_drives_the_session() 
     assert pm.error == 129
     assert pm.process(bytes.fromhex("76 03 4F 01 05"))[1:] == bytes.fromhex("76 03 4F 01 05")
     pm.start_rowing(speed=4.0)
-    pm.wait(15)
-    assert (pm.state, pm.metres) == (State.READY, 40)  # nothing counted for 5 s
+    pm.wait(10)
+    assert (pm.state, pm.metres) == (State.READY, 40)
     pm.state = State.HAVE_ID
     pm.wait(60)
     assert pm.state is State.HAVE_ID

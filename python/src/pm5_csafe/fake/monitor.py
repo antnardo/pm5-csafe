@@ -37,10 +37,23 @@ _NEXT_STATE = {
     Cmd.GO_FINISHED: State.FINISHED,
 }
 _SCREENS = frozenset(range(13)) | {int(u) for u in DisplayUnits}  # [p. 107-108]
+_TERMINATE = bytes((SCREEN_TYPE_WORKOUT, Screen.TERMINATE))
 _STROKES_PER_MINUTE = 0x54  # [real]
 _PROGRAMMING = frozenset({Pm.SET_WORKOUT_TYPE, Pm.SET_WORKOUT_DURATION, Pm.CONFIGURE_WORKOUT})
 
 Order = Literal["little", "big"]
+
+
+def _commands(contents: bytes) -> list[tuple[int, bytes]] | None:
+    """The commands of a frame, or None if one is cut short, in a wrapper or not [p. 10]."""
+    try:
+        commands = list(split(contents))
+        for code, data in commands:
+            if code in WRAPPERS:
+                list(split(data))
+    except ValueError:
+        return None
+    return commands
 
 
 class Refusal(Exception):  # noqa: N818 - a normal answer of the monitor, not a fault
@@ -61,7 +74,9 @@ class Quirks:
     remembered_split: int = 0
     """Metres of the split left by the workout before: a shorter goal is refused [real]."""
     keeps_old_count: bool = False
-    """The first goal after rowing starts with the old count, the second is right [real]."""
+    """The first goal after rowing starts with the old count, the second is right [real].
+    The rest is [assumed]: rowing adds to that count, and a goal it already exceeds ends at
+    the first stroke."""
     late_start: bool = False
     """GO_IN_USE is ignored at the end of a frame that also sets the goal. Seen by another
     public project, never by us [assumed]."""
@@ -88,6 +103,7 @@ class FakePm5:
         refuse: Iterable[int] = (),
         error: int = 0,
         firmware: int = 300,
+        session: Session | None = None,
     ) -> None:
         self.serial = serial
         self.quirks = quirks or Quirks()
@@ -108,7 +124,7 @@ class FakePm5:
         """The one it answers to in extended frames."""
         self.accepts_standard_frames = True
 
-        self.session = Session()
+        self.session = session or Session()
         self._clock = clock
         self._skipped = 0.0
         self._wanted: tuple[Goal, int] | None = None
@@ -150,6 +166,8 @@ class FakePm5:
 
     def row(self, seconds: float, metres: float) -> None:
         """Someone rows that far in that time, then stops. It takes no time."""
+        if seconds <= 0:
+            raise ValueError("rowing takes more than 0 seconds")
         self.start_rowing(metres / seconds)
         self.wait(seconds)
         self.stop_rowing()
@@ -212,6 +230,31 @@ class FakePm5:
             return self.session.metres
 
     @property
+    def calories(self) -> float:
+        with self._lock:
+            self._update()
+            return self.session.calories
+
+    @property
+    def watts(self) -> float:
+        return power(self._shown()[0])
+
+    @property
+    def pace_per_500m(self) -> float:
+        """In seconds, 0 before the first stroke."""
+        speed = self._shown()[0]
+        return 500 / speed if speed else 0.0
+
+    @property
+    def strokes_per_minute(self) -> int:
+        return self._shown()[1]
+
+    def _shown(self) -> tuple[float, int]:
+        with self._lock:
+            self._update()
+            return self.session.shown
+
+    @property
     def goal(self) -> tuple[Goal, float] | None:
         with self._lock:
             self._update()
@@ -225,16 +268,15 @@ class FakePm5:
             now = self._update()
             self.frames += 1
             self._wanted = None
-            previous, answer = Previous.OK, b""
+            commands = _commands(contents)
+            previous, answer = Previous.BAD if commands is None else Previous.OK, b""
             try:
-                for code, data in split(contents):
+                for code, data in commands or ():
                     if code in self.refuse:
                         raise Refusal
                     late = code == Cmd.GO_IN_USE and self._wanted is not None
                     if not (late and self.quirks.late_start):
                         answer += self._command(code, data, now)
-            except ValueError:  # a command cut short [p. 10]
-                previous, answer = Previous.BAD, b""
             except Refusal as refusal:
                 # What was answered before the refusal is kept, what follows is not done [real].
                 previous = refusal.previous
@@ -243,6 +285,9 @@ class FakePm5:
             if previous is Previous.OK:  # a refusal leaves bit 7 alone, RESET sets it [real]
                 self.toggle = contents == bytes((Cmd.RESET,)) or not self.toggle
             return bytes((self.toggle << 7 | previous | self.session.state,)) + answer
+
+    def _orders_refused(self) -> bool:
+        return self.session.state is State.OFFLINE
 
     def _command(self, code: int, data: bytes, now: float) -> bytes:
         if code == Cmd.GET_STATUS:
@@ -264,7 +309,7 @@ class FakePm5:
         """RESET, GO_IDLE and the like. Raises ``Refusal``."""
         state = self.session.state
         busy = state in (State.IN_USE, State.PAUSED)
-        if state is State.OFFLINE:
+        if self._orders_refused():
             raise Refusal  # until Menu, or terminate [real]
         if command is Cmd.GO_FINISHED and not busy:
             raise Refusal  # [real]
@@ -304,7 +349,7 @@ class FakePm5:
         return values.get(Cmd(code)) if code in Cmd else None
 
     def _write(self, code: int, data: bytes) -> None:
-        if self.session.state is State.OFFLINE:
+        if self._orders_refused():
             raise Refusal  # [real]
         if code == Cmd.SET_TIME_GOAL and len(data) == 3:
             self._wanted = Goal.TIME, data[0] * 3600 + data[1] * 60 + data[2]
@@ -342,11 +387,12 @@ class FakePm5:
         session.ready_to_row = False
         if goal is not None:
             self._last_kind = goal[0]
-        if self.quirks.keeps_old_count and session.first_stroke is not None and not self._old_count_shown:
+        if self.quirks.keeps_old_count and session.seconds and not self._old_count_shown:
             self._old_count_shown = goal is not None  # RESET does not use it up
-            return
-        self._old_count_shown = False
-        session.clear()
+            session.rearm()
+        else:
+            self._old_count_shown = False
+            session.clear()
 
     # ── inside a wrapper ──────────────────────────────────────────────────
 
@@ -372,6 +418,8 @@ class FakePm5:
         return b"" if public else bytes((code,))
 
     def _set_split(self, data: bytes, order: Order) -> None:
+        if self._orders_refused():
+            raise Refusal  # [assumed], from the public orders
         if data[0] not in Goal:
             raise Refusal(previous=Previous.BAD)  # [assumed]
         kind = Goal(data[0])
@@ -390,6 +438,8 @@ class FakePm5:
 
     def proprietary_write(self, code: int, data: bytes, now: float) -> bytes | None:
         """The same for a long command. Raise ``Refusal`` to refuse the frame."""
+        if self._orders_refused() and (code, data) != (Pm.SET_SCREEN_STATE, _TERMINATE):
+            raise Refusal  # terminate passes [real], the others are [assumed]
         if code in _PROGRAMMING and self.quirks.refuses_proprietary_workouts:
             raise Refusal(LICENCE_ERROR)
         if code == Pm.SET_WORKOUT_DURATION and len(data) == 5 and data[0] in Goal:
@@ -412,6 +462,8 @@ class FakePm5:
         self.screen = value
         session = self.session
         if value == Screen.PREPARE_TO_ROW:
+            if session.state is State.FINISHED:
+                session.enter(State.READY, now)  # one workout after another [assumed]
             session.ready_to_row = True
         elif value == Screen.TERMINATE:
             if session.phase is Phase.ROWING and session.state is not State.OFFLINE:

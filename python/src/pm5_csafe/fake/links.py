@@ -86,11 +86,12 @@ class FakeChain:
 
 def _encode_reply(contents: bytes, destination: int | None = None, source: int = HOST_ADDRESS) -> bytes:
     """A reply too long for a frame loses its last answers, whole [assumed]."""
-    while True:
+    while len(contents) > 1:
         try:
             return encode(contents, destination, source)
         except FrameError:
             contents = _without_last(contents)
+    return encode(contents, destination, source)
 
 
 def _without_last(contents: bytes) -> bytes:
@@ -112,9 +113,11 @@ class FakeLink(LinkBase):
     def exchange(self, contents: bytes) -> Reply:
         frame = encode(contents)
         self._note(">", frame)
-        reply = _encode_reply(self.pm.process(decode(frame).contents))
-        self._note("<", reply)
-        return parse(reply)
+        replies = FakeChain(self.pm).answer(frame)
+        if not replies:
+            raise TimeoutError("no reply from the simulated monitor")
+        self._note("<", replies[0])
+        return parse(replies[0])
 
 
 class FakeHid:

@@ -23,8 +23,13 @@ First version, 0.1.0.
 
 ### Changed
 
-- Simulated monitor: `state`, `seconds`, `metres` and `goal` follow the workout, and Menu
-  clears them. Its other counters are in `session`.
+- `FakePm5`: `seconds`, `metres`, `calories`, `pace_per_500m`, `strokes_per_minute`, `watts`
+  and `goal` follow from the rowing. They can still be read, now as decimal numbers, but
+  setting one raises `AttributeError`: call `row` or `start_rowing` instead. Menu clears
+  them.
+- `FakePm5(...)` no longer takes these names, nor `state`, `toggle`, `split`, `screen` and
+  `workout_type`. The last five can be set afterwards. All arguments but `serial` go by name.
+- `FakePm5.row` refuses a time of 0.
 
 ### Fixed
 
@@ -33,4 +38,6 @@ First version, 0.1.0.
 - Bluetooth: a refusal keeps bit 7 as it was on a real PM5. It was dropped as an old reply,
   and the question timed out.
 - Simulated monitor: GO_IDLE is refused during a workout, terminate leaves OFFLINE.
+- `Refused` in state OFFLINE also names `terminate()`, and `last_error` no longer says that
+  reading clears the error.
 - USB: the first question waited for ever on a real cable.
