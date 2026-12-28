@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -73,7 +74,7 @@ def test_example_runs_on_the_simulator(name: str) -> None:
 def test_printed_measurements_are_the_real_output(name: str) -> None:
     pm = FakePm5()
     pm.row(seconds=125, metres=500)
-    pm.calories, pm.heart_rate = 32, 142
+    pm.session.calories, pm.heart_rate = 32, 142
     frames: list[bytes] = []
     link = FakeLink(pm, trace=lambda _, data: frames.append(data))
     result = Monitor(link).measurements()
@@ -83,6 +84,17 @@ def test_printed_measurements_are_the_real_output(name: str) -> None:
         assert len(frames) == 2
         for frame in frames:
             assert frame.hex(" ").upper() in printed
+
+
+def test_the_simulator_page_runs_and_prints_what_it_says(capsys: pytest.CaptureFixture[str]) -> None:
+    blocks = re.findall(r"^```python\n(.*?)^```", (ROOT / "docs" / "simulator.md").read_text(), re.M | re.S)
+    assert len(blocks) == 3
+    names: dict[str, Any] = {}
+    for block in blocks:
+        exec(block, names)
+    said = re.findall(r"^print\(.*\)\s+# (.*)$", blocks[0], re.M)
+    assert capsys.readouterr().out.split() == said == ["240", "FINISHED"]
+    assert names["WithBattery"]().process(bytes.fromhex("7E 01 97")) == bytes.fromhex("81 7E 03 97 01 50")
 
 
 def test_asking_for_help_never_opens_bluetooth(tmp_path: Path) -> None:

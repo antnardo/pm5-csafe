@@ -41,7 +41,7 @@ print(Monitor(FakeLink()).reset().state.name)  # READY
 | `usb`, `bluetooth` | the two links |
 | `monitor` | the usual tasks, over any link |
 | `explain` | what each byte is for, also `python -m pm5_csafe` |
-| `fake` | a simulated monitor, for tests |
+| `fake` | a [simulated monitor](https://github.com/antnardo/pm5-csafe/blob/main/docs/simulator.md), for tests: a rower, time you move at will, refusals and faults |
 
 Programming workouts and everything over USB have only run against simulators. The guide,
 the proofs and the examples are in the

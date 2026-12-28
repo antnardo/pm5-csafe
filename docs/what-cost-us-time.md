@@ -214,7 +214,7 @@ purpose, once, to see each test fail.
 **Symptom.** After a write, the reading that follows in the same reply disappears.
 
 **Cause.** Reads return code, *byte count*, data. Writes return their code alone
-**[p. 85-98] [shared]**. A
+**[p. 85-98] [shared]**, or nothing at all on our monitors for the public ones **[real]**. A
 parser that always expects a count swallows what follows:
 
 ```text

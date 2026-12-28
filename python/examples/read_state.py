@@ -2,8 +2,9 @@
 
 > F1 80 80 F2
      80  GET_STATUS, a command of one byte: it is also its own checksum
-< F1 81 81 F2
-     81  status: bit 7 = 1, frame accepted, state 1 = READY
+< F1 89 89 F2
+     89  status: bit 7 = 1, frame accepted, state 9 = OFFLINE: someone rowed, and no
+         program had asked for it. The measurements can be read all the same
 
 > F1 A0 A1 A3 A6 A7 B4 B0 A7 F2
      A0 time, A1 distance, A3 calories, A6 pace, A7 cadence, B4 power,
@@ -20,7 +21,6 @@ from pm5_csafe.fake import FakePm5
 
 simulated = FakePm5()
 simulated.row(seconds=120, metres=500)
-simulated.press_menu()
 
 with link(__doc__, simulated) as erg:
     monitor = Monitor(erg)

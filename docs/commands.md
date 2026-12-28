@@ -67,18 +67,28 @@ F3 02           checksum F2, stuffed
 F2              stop
 ```
 
-**A write** returns its code alone, with *no* byte count **[p. 85-98] [shared]**:
+**A public write** returns nothing of its own on our two monitors: the status is the
+acknowledgement, and the wrapper comes back empty **[real]**:
 
 ```text
-> F1 21 03 D0 07 24 1A 07 05 05 80 F4 01 00 00 24 02 00 00 9F F2
-< F1 81 21 1A 01 05 24 9A F2
+> F1 21 03 F4 01 24 1A 07 05 05 80 F4 01 00 00 24 02 00 00 BD F2
+< F1 81 1A 00 9B F2
 
-81              status
-21              distance goal: done
-1A 01           public wrapper, 1 byte inside
-05              split: done
-24              SET_PROGRAM: done
-9A              checksum
+81              status: accepted. That is the answer to 21 and 24
+1A 00           public wrapper, 0 bytes inside: the split is taken
+```
+
+The samples of the document show more, `81 21 1A 01 05 24` **[p. 86]**. Accept both, and
+rely on the status only.
+
+**A proprietary write** returns its code, with *no* byte count **[p. 90-98] [real]**:
+
+```text
+> F1 76 04 13 02 01 1E 7C F2
+< F1 85 76 01 13 E1 F2
+
+76 01           wrapper, 1 byte inside
+13              SET_SCREEN_STATE: done
 ```
 
 This is the trap of the format: the table on page 11 promises a byte count after every
@@ -86,8 +96,11 @@ code, and a parser that believes it reads `21 1A` as "26 bytes follow". The rule
 a code below `80` is an acknowledgement and stands alone, except a wrapper, which has a
 byte count.
 
-**A state command** (`81` to `88`), GET_STATUS and a refusal return the status alone
-**[p. 63]**, for refusals **[shared]**.
+**A state command** (`81` to `88`) and GET_STATUS return the status alone **[p. 63]**.
+
+**A refusal** stops the frame at the command refused. What was answered before stays in the
+reply **[real]**: 500 m with a split of 50 m returns `11 1A 00`, where `11` says refused
+and `1A 00` only that the split had been received.
 
 **An unknown command** is skipped, and the following ones are processed **[p. 10]**. So
 check that each answer you need is there: absence is not zero.
@@ -136,7 +149,7 @@ One frame asks seven questions, and one reply answers them. Here 500 m have been
 
 ```text
 > F1 A0 A1 A3 A6 A7 B4 B0 A7 F2
-< F1 89 A0 03 00 02 05 A1 03 F4 01 24 A3 02 20 00 A6 03 FA 00 39 A7 03 18 00 00 B4 03 B3 00 58 B0 01 8E 66 F2
+< F1 89 A0 03 00 02 05 A1 03 F4 01 24 A3 02 20 00 A6 03 FA 00 39 A7 03 18 00 54 B4 03 B3 00 58 B0 01 8E 32 F2
 ```
 
 In Python, `print(monitor.measurements())` gives:
@@ -152,7 +165,7 @@ Measurements(seconds=125, metres=500, calories=32, pace_per_500m=125.0,
 | `metres=500` | `metres` | `A1 03 F4 01 24` | whole metres |
 | `calories=32` | `calories` | `A3 02 20 00` | total calories **[p. 52]** |
 | `pace_per_500m=125.0` | `pacePerKm` = 250 | `A6 03 FA 00 39` | seconds: 125.0 is 2:05 per 500 m. C++ keeps the value received, per kilometre |
-| `strokes_per_minute=24` | `strokesPerMinute` | `A7 03 18 00 00` | rate of the stroke **[p. 52]** |
+| `strokes_per_minute=24` | `strokesPerMinute` | `A7 03 18 00 54` | rate of the stroke **[p. 52]** |
 | `watts=179` | `watts` | `B4 03 B3 00 58` | power of the stroke, not an average **[p. 52]** |
 | `heart_rate=142` | `heartRate` | `B0 01 8E` | beats per minute |
 
@@ -193,5 +206,5 @@ the fraction is lost **[shared]**. Inside a proprietary wrapper the same command
 four bytes, high byte first **[p. 68-70]**.
 
 When the workout has a distance goal, this distance is what **remains** to row, not what
-has been rowed. Without a goal, it counts up **[shared]**. Whether the time counts down
-on a time goal is not known.
+has been rowed. Without a goal, it counts up **[shared]**. In the same way, the time counts
+down on a time goal **[real]**: `E0 2E 00 00 00` before the first stroke of 2 minutes.

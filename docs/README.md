@@ -18,6 +18,7 @@ It is unofficial and has no link with Concept2.
 7. [USB or Bluetooth](usb-or-bluetooth.md): the differences side by side
 8. [What cost us time](what-cost-us-time.md): symptom, cause, remedy
 9. [Errors in the official document](official-document-errors.md)
+10. [The simulated monitor](simulator.md): write and test without a rowing machine
 
 In a hurry? Read chapter 8, then the chapter of your transport.
 

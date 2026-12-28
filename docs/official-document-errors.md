@@ -71,6 +71,10 @@ The value itself is in millimetres per second.
 
 **Force** (page 21): the maximum is printed in metres. It is a force, in tenths of a pound.
 
+**Public writes are not acknowledged one by one** (pages 86 to 89). The samples answer
+`21 1A 01 05 24` to a goal, a split and a program. Our two monitors answer `1A 00`
+**[real]**.
+
 ## What the documents do not say
 
 - That `0022` accepts a subscription. It does **[real]**: both documents give it as
@@ -81,9 +85,11 @@ The value itself is in millimetres per second.
   **[real]**.
 - That RESET is refused during a workout **[shared]**. It is absent from figure 7.
 - The unit of GET_PACE: seconds per kilometre, code `39` **[shared]**.
-- That a refused frame returns nothing but the status **[shared]**.
+- What a refused frame returns: the status, and what was answered before the command
+  refused **[real]**.
 - That the split outlives the workout **[shared]**.
-- That the fine distance counts down on a distance goal **[shared]**.
+- That the fine distance counts down on a distance goal **[shared]**, and the fine time on
+  a time goal **[real]**.
 
 In the Bluetooth document, page 12 gives the rowing service the name of the control
 service constant, and page 15 gives an average in calories where page 27 has calories per

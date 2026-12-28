@@ -138,7 +138,8 @@ raise an error before anything is sent. They follow this table:
 | Number of splits | 1 | 50 (30 on PM3 and PM4) |
 
 **[p. 50-51]** The split causes most refusals: it has its own shortest
-value, cannot exceed the goal, nor cut it in more than 50 parts. 500 m by 50 m is out,
+value, cannot exceed the goal, nor cut it in more than 50 parts. Our two monitors took
+10,000 m by 100 m, 100 parts **[real]**; the library keeps to 50. 500 m by 50 m is out,
 500 m by 100 m is right. A 200 m sprint with the usual 500 m split is refused with error 65.
 
 **The monitor remembers the split** from one workout to the next, RESET included. After
