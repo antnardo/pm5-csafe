@@ -29,7 +29,7 @@ which ones were met on a real monitor, with the [usual marks](README.md#how-sure
 | 53 | wrong drag factor | | |
 | 54 | wrong drag factor | | |
 | 64 | the workout duration is out of limits | 100 m or 20 s at least | **[real]** |
-| 65 | the split does not suit the workout | Splits of 100 m or 20 s at least, 30 at most, no longer than the goal. Send one with every goal | **[real]** |
+| 65 | the split does not suit the workout | Splits of 100 m or 20 s at least, 50 of them at most, no longer than the goal. Send one with every goal | **[real]** |
 | 66 | the rest duration is out of limits | 9:55 at most | |
 | 67 | wrong number of intervals | | |
 | 68 | unknown workout type | | |
