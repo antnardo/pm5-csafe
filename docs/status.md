@@ -69,27 +69,70 @@ is read from a box that keeps the last one, everything depends on it: see
 
 ## The state machine
 
-The essential part of figure 7 **[p. 49]**, in our words:
+Figure 7 **[p. 49]** says nothing of RESET, of a way out of OFFLINE by command, or of a
+lost link. This diagram adds what we saw on two PM5, firmware 39 and 908.
 
-| From | To | How |
-| --- | --- | --- |
-| READY | IDLE | GO_IDLE |
-| READY | IN_USE | GO_IN_USE |
-| READY | OFFLINE | someone starts a workout on the monitor |
-| IDLE | HAVE_ID, IN_USE | GO_HAVE_ID, GO_IN_USE |
-| IN_USE | PAUSED | 6 s without a stroke |
-| PAUSED | IN_USE | a stroke |
-| IN_USE, PAUSED | FINISHED | GO_FINISHED, or the end of the workout |
-| FINISHED | IDLE | GO_IDLE |
-| FINISHED | READY | time limit |
-| OFFLINE | READY | the workout ends and the user goes back to the menu |
+- **Plain line**: in the document, and seen **[real]**.
+- **Thick line**: seen **[real]**, not in the document.
+- **Dotted line**: in the document, never seen by us **[p. 48-50]**.
 
-Three consequences:
+```mermaid
+flowchart TD
+    READY([READY 1])
+    IDLE([IDLE 2])
+    HAVE_ID([HAVE_ID 3])
+    IN_USE([IN_USE 5])
+    PAUSED([PAUSED 6])
+    FINISHED([FINISHED 7])
+    MANUAL([MANUAL 8])
+    OFFLINE([OFFLINE 9])
 
-- **OFFLINE has no time limit** and no arrow for a command to leave it. The monitor
-  ignores the program: a goal is refused, GO_IN_USE changes nothing. Only Menu, on the
-  monitor, gets out of it **[shared]**. Show that instruction to the user.
-- **RESET is refused during a workout**, and GO_FINISHED is refused, without effect,
-  outside one **[shared]**. The figure does not mention RESET. Hence our reset:
-  GO_FINISHED, whose verdict is ignored, then RESET, whose verdict counts.
-- Time limits: 10 s in HAVE_ID, 220 s in PAUSED and FINISHED **[p. 48-49]**.
+    READY -->|"goal + GO_IN_USE"| IN_USE
+    READY -->|"GOIDLE"| IDLE
+    READY -->|"rowing without a goal"| OFFLINE
+    OFFLINE ==>|"terminate 76 04 13 02 01 02"| READY
+    OFFLINE -.->|"Menu"| READY
+    IDLE ==>|"RESET"| READY
+    IDLE -.->|"an ID or GO_HAVE_ID"| HAVE_ID
+    IDLE -.->|"GOINUSE"| IN_USE
+    IDLE -.->|"rowing without an ID"| MANUAL
+    MANUAL -.->|"Menu or 220 s"| IDLE
+    HAVE_ID -.->|"GOINUSE"| IN_USE
+    HAVE_ID -.->|"GO_IDLE, bad ID or 10 s"| IDLE
+    IN_USE -->|"6 s without a stroke, 220 s if never begun"| PAUSED
+    PAUSED -->|"a stroke"| IN_USE
+    IN_USE -->|"goal reached or GO_FINISHED"| FINISHED
+    PAUSED -->|"GOFINISHED"| FINISHED
+    PAUSED -.->|"220 s"| FINISHED
+    IN_USE ==>|"link lost while rowing"| OFFLINE
+    FINISHED ==>|"RESET"| READY
+    FINISHED -->|"GOIDLE"| IDLE
+    FINISHED -.->|"220 s"| READY
+```
+
+What each command gives **[real]**; a question mark means never tried:
+
+| State | RESET | GO_IDLE | GO_FINISHED | Goal + GO_IN_USE |
+| --- | --- | --- | --- | --- |
+| READY | stays READY | IDLE | refused | IN_USE |
+| IDLE | READY | ? | refused | ? |
+| IN_USE | refused, see below | refused | FINISHED | ? |
+| PAUSED | ? | ? | FINISHED | ? |
+| FINISHED | READY | IDLE | ? | ? |
+| OFFLINE | refused | refused | refused | refused **[shared]** |
+
+What the diagram does not show:
+
+- **Our reset** is GO_FINISHED, whose verdict is ignored, then RESET, whose verdict counts.
+  It works from every state seen but OFFLINE.
+- **RESET during a workout** was refused while someone rowed. Before the first stroke it
+  was accepted three times out of eight: do not rely on it.
+- **PAUSED comes at two speeds**: 6 s without a stroke once the workout has begun, 220 s if
+  it never began. A monitor that kept the metres of the last workout believes it has begun.
+- **Terminate** is accepted at once, but READY comes 0.2 to 2 s later. If the flywheel still
+  turns, OFFLINE comes back within 1 to 3 s.
+- **A link lost while rowing** changes nothing on the screen, and the workout goes on. When
+  the link is back, the state is OFFLINE, sometimes after 2 s of READY.
+- **GO_IDLE** makes the screen ask for a user ID. RESET clears it.
+- **Menu during a workout**: figure 7 leads to FINISHED, table 17 to READY **[p. 49-50]**.
+  Not checked.

@@ -29,7 +29,7 @@ class Monitor {
 
   // Ends any workout, then RESET. A PM5 refuses RESET during a workout, and GO_FINISHED
   // outside one: the verdict of the latter does not matter.
-  // Refused in the state Offline: someone is rowing, only Menu on the monitor helps.
+  // Refused in the state Offline: someone is rowing, only Menu or terminate helps.
   Outcome reset();
 
   // Reset, goal and split, then GO_IN_USE. After Refused, lastError() names the cause.

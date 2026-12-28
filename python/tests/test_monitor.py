@@ -53,7 +53,10 @@ def test_insists_once_when_the_state_does_not_follow(monkeypatch: pytest.MonkeyP
 
     def stubborn(contents: bytes) -> bytes:
         reply = original(contents)
-        return bytes((reply[0] & 0xF0 | State.READY,)) if contents == b"\x85" else reply
+        if contents != b"\x85":
+            return reply
+        erg.pm.state = State.READY
+        return bytes((reply[0] & 0xF0 | State.READY,))
 
     monkeypatch.setattr(erg.pm, "process", stubborn)
     assert erg.monitor.start_public(public(Goal.TIME, 1200)).state is State.IN_USE

@@ -60,6 +60,22 @@ def test_reset_is_refused_during_a_workout_and_finish_outside_one() -> None:
     assert ask(pm, "81").status.accepted
 
 
+def test_go_idle_is_refused_during_a_workout() -> None:
+    pm = FakePm5()
+    ask(pm, "21 03 E8 03 24 24 02 00 00 85")
+    reply = ask(pm, "82")
+    assert not reply.status.accepted
+    assert reply.status.state.name == "IN_USE"
+
+
+def test_terminate_leaves_offline_without_menu() -> None:
+    pm = FakePm5()
+    pm.row(10, 40)
+    assert not ask(pm, "81").status.accepted
+    assert ask(pm, "76 04 13 02 01 02").status.accepted
+    assert ask(pm, "81").status.accepted
+
+
 def test_data_is_never_taken_for_a_command() -> None:
     pm = FakePm5()
     ask(pm, "21 03 85 00 24")  # 133 m: 85 is also GO_IN_USE

@@ -123,11 +123,13 @@ class FakePm5:
 
     def _go(self, command: Cmd) -> None:
         if command is Cmd.GO_FINISHED and self.state not in (State.IN_USE, State.PAUSED):
-            raise _RefusalError(Previous.NOT_READY)  # refused for sure, this verdict is ASSUMED
+            raise _RefusalError(Previous.REJECTED)
+        if command is Cmd.GO_IDLE and self.state is State.IN_USE:
+            raise _RefusalError(Previous.REJECTED)
         if command is Cmd.RESET and self.state in (State.IN_USE, State.PAUSED):
-            raise _RefusalError(Previous.NOT_READY)  # same remark. ASSUMED in PAUSED
+            raise _RefusalError(Previous.REJECTED)  # ASSUMED in PAUSED
         if self.state is State.OFFLINE:
-            raise _RefusalError(Previous.NOT_READY)  # the host is ignored until Menu
+            raise _RefusalError(Previous.REJECTED)  # until Menu, or terminate
         self.state = _NEXT_STATE[command]
         if command is Cmd.RESET:
             self.goal = None  # the split stays
@@ -196,6 +198,8 @@ class FakePm5:
             self.screen = data[1]
             if self.screen == Screen.TERMINATE:
                 self.goal = None
+                if self.state is State.OFFLINE:
+                    self.state = State.READY  # at once here, 0.2 to 2 s later on a real one
         return bytes((code,))
 
     def _wrapped_read(self, code: int, order: Literal["little", "big"]) -> bytes | None:

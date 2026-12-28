@@ -78,7 +78,8 @@ that verdict, and only that one.
 ```
 
 If RESET is still refused, look at the state. `9` is OFFLINE: someone rows without a
-programmed workout, and only the Menu button gets the monitor back.
+programmed workout. Menu gets the monitor back, or
+[terminate](#every-order-refused-and-nobody-can-press-menu).
 
 ## A goal refused because of yesterday's split
 
