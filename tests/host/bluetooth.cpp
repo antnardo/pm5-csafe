@@ -23,7 +23,8 @@ void Radio::write(const uint8_t* data, int length) {
   char fault = faults.count(received) ? faults[received] : ' ';
   received++;
   if (fault == 'f') return;
-  toggle = !toggle;
+  // Like a real PM5: a refusal (0x86 here) leaves bit 7 alone, RESET sets it.
+  if (frame[1] != 0x86) toggle = frame[1] == 0x81 || !toggle;
   frames.push_back(frame);
   if (fault == 'l') return;
   replies.push_back({clockMs + (fault == 's' ? 2500 : delayMs), answer(frame, toggle)});
@@ -159,9 +160,9 @@ static void ignoresASecondCopy() {
   radio.faults[0] = 'd';
   link.connect("430000000");
   pm5::Reply reply;
-  CHECK(link.exchange(contents({0x86}), reply) && !reply.status.accepted());
-  radio.delayMs = 90;  // the second copy of the refusal comes before the answer
-  CHECK(link.exchange(contents({0x81}), reply) && reply.status.accepted());
+  CHECK(link.exchange(contents({0x80}), reply) && reply.status.accepted());
+  radio.delayMs = 90;  // the second copy comes before the answer
+  CHECK(link.exchange(contents({0xA1}), reply) && reply.status.accepted());
   CHECK(link.discarded == 1);
 }
 

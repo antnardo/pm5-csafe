@@ -164,7 +164,13 @@ bool nextAsked(const uint8_t* sent, size_t length, size_t rank, Asked& out) {
 }  // namespace
 
 bool answers(const Reply& reply, const uint8_t* sent, size_t length, int previousToggle) {
-  if (previousToggle >= 0 && reply.status.toggle() == (previousToggle != 0)) return false;
+  // On a real PM5 bit 7 changes with each accepted frame, stays as it was on a refusal,
+  // and is always 1 after RESET.
+  if (previousToggle >= 0) {
+    bool expected = previousToggle != 0;
+    if (reply.status.accepted()) expected = (length == 1 && sent[0] == 0x81) || !expected;
+    if (reply.status.toggle() != expected) return false;
+  }
   if (!reply.status.accepted()) return true;
   bool reads = false;
   Asked asked;

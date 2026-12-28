@@ -148,14 +148,21 @@ def _requested(contents: bytes) -> tuple[set[tuple[int | None, int]], set[tuple[
     return reads, known
 
 
+_RESET_ALONE = b"\x81"
+
+
 def answers(reply: Reply, contents: bytes, previous_toggle: bool | None = None) -> bool:
     """Is this the reply to ``contents``, rather than an older one?
 
     ``previous_toggle`` is bit 7 of the last reply accepted; None skips that check.
-    A refusal names no command: only bit 7 can tell which frame it is about.
+    On a real PM5 it changes with each accepted frame, stays as it was on a refusal, and
+    is always 1 after RESET.
     """
-    if previous_toggle is not None and reply.status.toggle == previous_toggle:
-        return False
+    if previous_toggle is not None:
+        changed = reply.status.accepted
+        expected = bytes(contents) == _RESET_ALONE or previous_toggle != changed
+        if reply.status.toggle != (expected if changed else previous_toggle):
+            return False
     if not reply.status.accepted:
         return True
     reads, known = _requested(contents)

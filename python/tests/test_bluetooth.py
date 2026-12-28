@@ -95,9 +95,18 @@ def test_after_a_silence_the_next_replies_are_the_right_ones(fault: Fault) -> No
 
 def test_a_reply_received_twice_counts_once() -> None:
     with connected(FakeRadio(faults={0: Fault(duplicated=True), 1: Fault(delay=0.06)})) as link:
-        assert not link.exchange(FINISH).status.accepted
-        assert link.exchange(RESET).status.accepted
+        assert link.exchange(STATUS).status.accepted
+        assert link.exchange(DISTANCE).get(0xA1) == b"\0\0\x24"
         assert link.discarded == 1
+
+
+def test_every_refusal_is_received_although_bit_7_does_not_move() -> None:
+    with connected(FakeRadio()) as link:
+        link.exchange(STATUS)
+        for _ in range(3):
+            assert not link.exchange(FINISH).status.accepted
+        assert link.exchange(RESET).status.accepted
+        assert link.discarded == 0
 
 
 def test_a_lost_connection_is_not_a_timeout() -> None:

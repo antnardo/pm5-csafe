@@ -49,10 +49,15 @@ Seen by another team on two to four PM5 monitors, over USB **[shared]**: the pub
 of workouts and its refusals, the reset and the states that refuse it, the units of the
 pace, fine measurements.
 
-**Never seen by us on a real PM5**: everything over USB, programming a workout by either
-route, changing the display units, frames in several writes, replies in several
-notifications, and bit 7 of the status over Bluetooth. That part follows the documents
-and the shared facts.
+**Also seen by us**, on two PM5 (firmware 39 on a rower, over USB and Bluetooth; firmware
+908 on a SkiErg, over USB): programming a workout by the public route, changing the
+display units while rowing, frames in several writes, replies in several notifications,
+and bit 7.
+
+**Refused on the firmware 39 monitor**: programming a workout by the proprietary route,
+without a licence, with error 128 on the screen and in the register. Display units and
+terminate pass by that same route. **Never seen by us**: what a monitor does with a frame
+whose checksum or stuffing is wrong.
 
 Reports from real monitors are the most useful contribution to this project: the bytes
 sent, the bytes received, the model and the firmware version.

@@ -57,8 +57,8 @@ writes a new one, so a quick read sees the old one. And in ArduinoBLE, `readValu
 not ask the PM5 while a received notification has not been read: it returns the copy in
 memory.
 
-**Remedy.** Bit 7. It changes with each frame: `B1` is `1011 0001`, and the reply to the
-next frame must have bit 7 at 0, `01` here. Read again until it has changed. A longer
+**Remedy.** Bit 7, with the [rule of a real PM5](bluetooth.md): a refusal keeps it, RESET
+sets it, any other accepted frame changes it. And subscribe rather than read again. A longer
 `delay()` makes the fault rarer, which is worse.
 
 ## Reset refused, for good this time
@@ -96,6 +96,33 @@ with error 65 **[shared]**. The refusal is a bare status: nothing in it names th
 
 **Remedy.** Send a split with every goal, not longer than the goal. After any refusal,
 read the error.
+
+## A split before the goal, refused
+
+**Symptom.** A time goal is refused although its split was accepted just before.
+
+**Cause.** Sent in a frame of its own, the split is judged against the *previous* goal
+**[real]**: 2 minutes after 500 m, refused each time. Distance after distance passes.
+
+**Remedy.** Goal, then split, then program, in one frame. Accepted each time.
+
+## The new goal starts with the old metres
+
+**Symptom.** Someone has rowed 23 s. A 60 s goal is accepted, and shows 37 s.
+
+**Cause.** The first workout programmed after rowing may keep the old count **[real]**, on
+both our monitors. RESET does not clear it.
+
+**Remedy.** Read the goal back half a second later. If it is wrong, program it again,
+the same way: the second one was right each time.
+
+## Every order refused, and nobody can press Menu
+
+**Symptom.** State 9, OFFLINE: someone rowed before the workout was programmed. GO_FINISHED
+and RESET are refused. Losing the link during a workout leads there too.
+
+**Remedy.** Terminate, `76 04 13 02 01 02`, then ask the status until it leaves 9: up to
+2 s **[real]**. If the flywheel still turns, a new free session opens at once.
 
 ## A late reply shifts all the following ones
 

@@ -12,9 +12,10 @@ def ask(pm: FakePm5, text: str):
     return parse_contents(pm.process(bytes.fromhex(text)))
 
 
-def test_bit_7_changes_on_each_frame_even_refused() -> None:
-    pm = FakePm5(refuse={0x81})
-    assert [ask(pm, c).status.toggle for c in ("80", "81", "21 03", "80")] == [True, False, True, False]
+def test_bit_7_changes_when_accepted_stays_when_refused_and_is_1_after_reset() -> None:
+    pm = FakePm5()
+    toggles = [ask(pm, c).status.toggle for c in ("80", "80", "86", "21 03", "80", "81", "81")]
+    assert toggles == [True, False, False, False, True, True, True]
 
 
 def test_writes_are_acknowledged_by_their_code_alone() -> None:

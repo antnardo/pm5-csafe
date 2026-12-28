@@ -7,7 +7,7 @@ Every reply starts with it. Example, `91`:
 ```text
 91 = 1 0 01 0001   in binary: 1001 0001
 
-bit 7      1      alternates from one frame to the next
+bit 7      1      changes with each accepted frame
 bit 6      0      unused
 bits 5-4   01     verdict on the frame: REJECTED
 bits 3-0   0001   state of the monitor: READY
@@ -55,12 +55,14 @@ C9 02           answer to GET_ERROR_VALUE, 2 bytes
 15              checksum
 ```
 
-Read it once: reading erases it **[shared]**. Page 55 says so for the PM3 only, when it
+Reading erased it on one monitor **[shared]**, not on ours, a PM5 with firmware 39 or 908,
+where it kept the first error **[real]**. Page 55 says so for the PM3 only, when it
 does not show errors on its screen. Appendix D, from page 122, lists the error numbers.
 
 ## Bit 7
 
-Bit 7 changes with each frame the PM processes **[p. 11]**. It is the only thing in a
+Bit 7 changes with each frame the PM processes **[p. 11]**. A real PM5 is more precise
+**[real]**: it does not move on a refusal, and it is always 1 after RESET. It is the only thing in a
 bare status that tells a new reply from the previous one. Over Bluetooth, where a reply
 is read from a box that keeps the last one, everything depends on it: see
 [a reply that is the previous one](what-cost-us-time.md#the-reply-read-is-the-previous-one).

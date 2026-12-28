@@ -61,28 +61,33 @@ proprietary command its own frame **[p. 85]**.
 **By notification.** Subscribe *before* the first write. A reply of more than 20 bytes
 comes in several notifications **[simulator]**: join them until `F2`.
 
-**By reading.** Write to `0021`, wait, read `0022`. The value is the whole frame, from
+**By reading.** Our PM5, firmware 39, refuses it: `0022` only notifies **[real]**. Where it
+is allowed: write to `0021`, wait, read `0022`. The value is the whole frame, from
 `F1` to `F2` **[real]**. But `0022` is a box that keeps the last reply: read too early,
 it returns the previous one.
 
 **The rule**, in both cases: a reply is yours if
 
-1. bit 7 of its status differs from that of the last reply you accepted, and
+1. bit 7 of its status is the one expected: the opposite of the last reply you accepted;
+   the same if this one is a refusal; always 1 after RESET **[real]**, and
 2. the codes it returns are among those you sent.
 
 ```text
 > F1 86 86 F2      GO_FINISHED
-< F1 B1 B1 F2      B1: bit 7 = 1, NOT_READY. no workout to end
+< F1 11 11 F2      11: bit 7 = 0 as before, REJECTED. no workout to end
 > F1 81 81 F2      RESET
-  (read) B1 again: bit 7 has not changed, this is still the previous reply
-  (read) F1 01 01 F2: bit 7 = 0, READY. Here is the answer to RESET
+< F1 81 81 F2      81: bit 7 = 1, accepted, READY. Here is the answer to RESET
 ```
+
+Bit 7 belongs to the monitor, not to the link: a program asking over USB at the same time
+moves it too, and the rule then drops good replies **[real]**. Use one link at a time.
 
 After a silence, rule 1 no longer holds: nobody knows whether the PM processed the lost
 frame, and so which bit to expect. The library then sends a *probe*, a harmless read not
 asked since (`91`, `94` or `A7`): the reply that contains its code gives bit 7 back.
 
-Bit 7 over Bluetooth has been seen on simulators only: **[simulator]**.
+Measured on a PM5 with firmware 39: 100 replies to 100 frames, 195 ms each from a Mac,
+31 ms over USB **[real]**.
 
 ## Measurements without asking
 

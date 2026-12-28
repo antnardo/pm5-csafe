@@ -101,7 +101,8 @@ class FakePm5:
             # A refused frame returns the status alone.
             previous, answer = refusal.previous, b""
             self.error = refusal.error or self.error
-        self.toggle = not self.toggle
+        if previous is Previous.OK:  # a refusal leaves bit 7 alone, RESET sets it
+            self.toggle = contents == bytes((Cmd.RESET,)) or not self.toggle
         return bytes((self.toggle << 7 | previous | self.state,)) + answer
 
     def _command(self, code: int, data: bytes) -> bytes:
@@ -264,7 +265,9 @@ class FakeHid:
             self.to_read.append(report[:1] + reply.ljust(len(report) - 1, b"\0"))
         return len(report)
 
-    def read(self, _size: int, _timeout_ms: int) -> list[int]:
+    def read(self, _size: int, timeout_ms: int) -> list[int]:
+        if timeout_ms <= 0 and not self.to_read:
+            raise AssertionError("hidapi would wait for ever")
         return list(self.to_read.pop(0)) if self.to_read else []
 
 

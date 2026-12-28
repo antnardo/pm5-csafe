@@ -53,8 +53,11 @@ reply	85 1A 02 C9 02	error length	by hand
 answers	-|80|01	yes	by hand
 answers	0|80|01	no	by hand: bit 7 has not changed
 answers	0|80|81	yes	by hand
-answers	1|81|95	no	by hand: an old refusal
-answers	0|81|95	yes	by hand: a refusal
+answers	1|81|95	yes	real PM5: a refusal keeps bit 7
+answers	0|81|95	no	by hand: a refusal of another frame
+answers	1|81|81	yes	real PM5: bit 7 is 1 after RESET
+answers	0|81|81	yes	real PM5: bit 7 is 1 after RESET
+answers	0|81|01	no	real PM5: bit 7 is 1 after RESET
 answers	0|A1|81 A0 03 00 00 05	no	by hand: another question
 answers	0|A1|81 A1 03 05 00 24	yes	by hand
 answers	0|80|81 A1 03 05 00 24	no	by hand: data nobody asked for

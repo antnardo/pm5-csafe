@@ -17,3 +17,9 @@ First version, 0.1.0.
 - Fine time and distance.
 - Splits out of the limits of the document are refused before being sent.
 - Guide to CSAFE on the PM5.
+
+### Fixed
+
+- Bluetooth: a refusal keeps bit 7 as it was on a real PM5. It was dropped as an old reply,
+  and the question timed out.
+- USB: the first question waited for ever on a real cable.

@@ -101,7 +101,7 @@ class UsbLink(LinkBase):
         if len(frame) > size:
             raise FrameError("length", f"a frame of {len(frame)} bytes in a report of {size}")
         self._respect_gap()
-        while self._read(0):  # a late reply answers an earlier question
+        while self._read(1):  # a late reply answers an earlier question
             self.discarded += 1
         self._note(">", frame)
         if self._device.write(bytes((self._report,)) + frame.ljust(size, b"\0")) < 0:
@@ -119,7 +119,7 @@ class UsbLink(LinkBase):
                 self._sleep(missing)
 
     def _read(self, timeout_ms: int) -> bytes:
-        # Room for the largest report. hidapi takes 0 as "do not wait".
+        # Room for the largest report. Never 0: hidapi takes it as "wait for ever".
         return bytes(self._device.read(501, timeout_ms))
 
     def _wait(self, contents: bytes, deadline: float) -> Reply:
