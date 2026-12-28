@@ -5,7 +5,7 @@
     python examples/check_monitor.py --route public --bluetooth 430000000
     python examples/check_monitor.py --route proprietary --bluetooth 430000000
 
-One route at a time: Concept2 asks programs not to mix them. Turn the monitor off and on
+One route at a time: Concept2 asks programs not to mix them. Go back to the main menu
 between the two, or a failure of the second may come from the first.
 
 Nobody should be rowing: the workout on the monitor is replaced. If a step fails, the

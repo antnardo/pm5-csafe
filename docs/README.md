@@ -30,7 +30,7 @@ Each fact carries its proof:
 | --- | --- |
 | **[p. 12]** | written in the official CSAFE document (see [its revision](#official-documents)), on that page |
 | **[BLE p. 7]** | written in the official Bluetooth document, revision 1.30 |
-| **[real]** | seen by us on a real PM5. The firmware version was not recorded |
+| **[real]** | seen by us on a real PM5: firmware 39 or 908 in December 2026, not recorded for what is older |
 | **[shared]** | seen on real PM5s by another team, over USB, firmware 506 and 878, autumn 2026. They agreed to its publication; we have not repeated it |
 | **[simulator]** | seen by us between our program and a simulated PM5 only |
 | **[assumed]** | our reading, or that of another project. Check it on your monitor |
@@ -39,10 +39,13 @@ Page numbers are those printed at the foot of the page.
 
 ## What is proven
 
-**The library of this project has only run against simulators.** What we saw on real
-monitors, we saw with an earlier program, on an ESP32, whose lessons are used here.
+**The Python library has run on one real PM5, over USB** (firmware 39): status, identity,
+measurements, reset, a workout of the public route read back, display units, terminate.
+Its Bluetooth link and the Arduino library have only run against simulators. The rest of
+what we saw on real monitors, we saw with other programs of ours, whose lessons are used
+here.
 
-Seen by us on real PM5 monitors, with that earlier program: scanning and connecting over Bluetooth, the rowing
+Seen by us on real PM5 monitors, with an earlier program on an ESP32: scanning and connecting over Bluetooth, the rowing
 notifications (0x0031, 0x0032, 0x0033, 0x0036), subscribing to the CSAFE reply
 characteristic, and the raw frame it holds after a command.
 

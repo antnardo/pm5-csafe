@@ -18,6 +18,8 @@ This project does that part, and explains it:
 
 - a **Python library**, without dependencies except for the transport you choose;
 - an **Arduino library** with the same core, and Bluetooth for the ESP32;
+- a **[simulated PM5](docs/simulator.md)**, in Python, to write and test a program without
+  a rowing machine;
 - a **[guide](docs/README.md)** where each byte is explained, USB and Bluetooth
   separately, with [what cost us time](docs/what-cost-us-time.md) and
   [the errors we found in the official document](docs/official-document-errors.md).
@@ -65,11 +67,19 @@ void loop() { BLE.poll(); }
 
 ## Before you rely on it
 
-**This library has only run against simulators, never against a real PM5.** It follows the
-official document, what an earlier program of ours saw on real monitors over Bluetooth
-(measurements and replies, not workouts), and what another team saw on theirs over USB. The guide marks each fact with its proof:
-[what is proven](docs/README.md#what-is-proven). If you try it on your PM5, please open
-an issue with the bytes, the model and the firmware version, whether it works or not.
+The library is young, and has met few monitors:
+
+| Part | Tried on |
+| --- | --- |
+| Python over USB: status, measurements, reset, workout of the public route, display units | one real PM5, firmware 39, in December 2026 |
+| Python over USB: workouts and intervals of the proprietary route | the same one, which **refused** them, with error 128 |
+| Python over Bluetooth | the simulator only |
+| Arduino library | the simulator only |
+
+Over Bluetooth we have seen the protocol itself work on that PM5, with programs of our own.
+The guide marks each fact with its proof: [what is proven](docs/README.md#what-is-proven).
+If you try the library on your PM5, please open an issue with the bytes, the model and the
+firmware version, whether it works or not.
 
 ## The means
 
@@ -108,21 +118,41 @@ python python/examples/detect_refusal.py
 ```text
 simulated monitor
 > F1 21 03 D0 07 24 1A 07 05 05 80 B8 0B 00 00 24 02 00 00 D9 F2
-< F1 91 91 F2
+< F1 11 1A 00 0B F2
 > F1 1A 01 C9 D2 F2
-< F1 01 1A 04 C9 02 41 00 95 F2
+< F1 81 1A 04 C9 02 41 00 15 F2
 REJECTED 65 the split does not suit the workout
 ```
 
 With a real one, add `--usb` or `--bluetooth 430000000`. `check_monitor.py` tries the main
 functions one after the other and sums up what worked. It tries one route at a time,
-because Concept2 asks programs not to mix them: turn the monitor off and on
+because Concept2 asks programs not to mix them in one session: go back to the main menu
 between the two.
 
 ```bash
 python python/examples/check_monitor.py --route public --bluetooth 430000000
 python python/examples/check_monitor.py --route proprietary --bluetooth 430000000
 ```
+
+In your own tests, `FakePm5` plays the monitor and the rower, and time goes by when you
+say so:
+
+```python
+from pm5_csafe import Goal, Monitor
+from pm5_csafe.fake import FakeLink, FakePm5
+from pm5_csafe.workouts import public
+
+pm = FakePm5()
+monitor = Monitor(FakeLink(pm))
+monitor.start_public(public(Goal.DISTANCE, 500))
+
+pm.start_rowing(speed=4.0)               # metres per second: 2:05 per 500 m
+pm.wait(60)                              # one minute later, at once
+print(monitor.measurements().metres)     # 240
+```
+
+It can also refuse, lose or delay replies, and several monitors can share a cable:
+[the simulated monitor](docs/simulator.md).
 
 To read any frame:
 
@@ -155,13 +185,13 @@ F2                 stop
 
 ## Limits
 
-- No authentication: over USB, the proprietary commands that need it stay closed. That
-  includes intervals and display units.
+- No authentication: the proprietary commands that need it stay closed. On our PM5 that
+  includes intervals and the workouts of the proprietary route, but not the display units.
 - No multi-machine racing.
 - No USB from an ESP32.
 - PM3 and PM4 speak CSAFE over USB too, but nothing here was checked against them.
-- The simulator follows the document. Where the document is silent, it guesses, and its
-  source says `ASSUMED`.
+- The simulator follows the document, corrected by what two real PM5 did. Where neither
+  says anything, it guesses, and the guide says **[assumed]**. It has no intervals.
 
 ## Development
 

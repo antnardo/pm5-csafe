@@ -43,6 +43,8 @@ print(Monitor(FakeLink()).reset().state.name)  # READY
 | `explain` | what each byte is for, also `python -m pm5_csafe` |
 | `fake` | a [simulated monitor](https://github.com/antnardo/pm5-csafe/blob/main/docs/simulator.md), for tests: a rower, time you move at will, refusals and faults |
 
-Programming workouts and everything over USB have only run against simulators. The guide,
-the proofs and the examples are in the
+The USB link has run on one real PM5, firmware 39: measurements, reset, workouts of the
+public route and display units. That monitor refused the workouts of the proprietary route.
+The Bluetooth link has only run against the simulator. The guide, the proofs and the
+examples are in the
 [repository](https://github.com/antnardo/pm5-csafe).
