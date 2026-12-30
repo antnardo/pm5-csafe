@@ -60,7 +60,8 @@ First version, 0.1.0.
   and the fine time as two real monitors give them.
 - Bluetooth: a refusal keeps bit 7 as it was on a real PM5. It was dropped as an old reply,
   and the question timed out.
-- Simulated monitor: a proprietary workout without GO_IN_USE turns OFFLINE at the first stroke.
+- Simulated monitor: a proprietary workout without GO_IN_USE turns OFFLINE at the first stroke,
+  and keeps its type.
 - Simulated monitor: GO_IDLE is refused during a workout, terminate leaves OFFLINE.
 - `Refused` in state OFFLINE also names `terminate()`, and `last_error` no longer says that
   reading clears the error.

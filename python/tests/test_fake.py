@@ -297,6 +297,7 @@ def test_a_proprietary_workout_starts_with_the_first_stroke() -> None:
     pm.row(seconds=10, metres=40)
     assert (pm.state, pm.goal) == (State.OFFLINE, (Goal.DISTANCE, 2000))  # [real]
     assert pm.metres == pytest.approx(40)
+    assert ask(pm, "1A 01 89").get(0x89, 0x1A) == b"\x03"  # its type stays [real]
 
 
 # ── extending it ──────────────────────────────────────────────────────────────

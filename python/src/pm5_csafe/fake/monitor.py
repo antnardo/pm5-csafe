@@ -530,7 +530,8 @@ class FakePm5:
         if code == Pm.GET_DRAG_FACTOR:
             return bytes((self.drag_factor,))
         if code == Pm.GET_WORKOUT_TYPE:
-            free = session.state is State.OFFLINE
+            # A workout rowed OFFLINE, for want of GO_IN_USE, keeps its type [real].
+            free = session.state is State.OFFLINE and session.goal is None
             return bytes((WorkoutType.JUST_ROW if free else self.workout_type,))
         if code == Pm.GET_WORKOUT_STATE:
             return bytes((session.phase,))
