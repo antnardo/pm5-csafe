@@ -70,12 +70,19 @@ ESP32-S2, S3 and P4 have one; its HID driver is outside this project.
 ## In Python
 
 ```python
-from pm5_csafe import Goal, Monitor
+from pm5_csafe import Fixed, Goal, Monitor
 from pm5_csafe.usb import UsbLink
-from pm5_csafe.workouts import public
 
 with UsbLink() as link:
     monitor = Monitor(link)
     print(monitor.identity())
-    monitor.start_public(public(Goal.DISTANCE, 2000, split=500))
+    monitor.program(Fixed(Goal.DISTANCE, 2000, split=500))
+```
+
+To do something each time the link opens, before the rest of the program uses it, give it a
+function. If the function raises, the link closes and `open()` raises the same error.
+
+```python
+link = UsbLink()
+link.on_open = lambda opened: print(Monitor(opened).identity())
 ```

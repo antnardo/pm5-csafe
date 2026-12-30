@@ -2,8 +2,9 @@
 
 import time
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
-from pm5_csafe import readings, workouts
+from pm5_csafe import programs, readings, workouts
 from pm5_csafe.commands import Cmd
 from pm5_csafe.error_codes import ERRORS
 from pm5_csafe.link import Link
@@ -13,18 +14,40 @@ from pm5_csafe.reply import Reply, State, Status
 class Refused(Exception):  # noqa: N818 - a verdict of the PM, not a failure of ours
     """The PM answered no."""
 
-    def __init__(self, status: Status, error: int | None = None) -> None:
-        super().__init__(status, error)
+    def __init__(self, status: Status, error: int | None = None, older: bool = False) -> None:
+        super().__init__(status, error, older)
         self.status = status
         self.error = error
+        self.older = older
+        """This error was already there before: the monitor keeps the first one [real], and
+        does not say why it refused this time."""
 
     def __str__(self) -> str:
-        text = f"{self.status.previous.name} in state {getattr(self.status.state, 'name', self.status.state)}"
+        state = getattr(self.status.state, "name", self.status.state)
+        text = f"{self.status.previous.name} in state {state}"
+        if self.status.accepted:
+            text = f"accepted, but the monitor stays in state {state}"
         if self.error:
             text += f", error {self.error}: {ERRORS.get(self.error, 'see the official list')}"
+            if self.older:
+                text += " (an older error, which hides the reason of this refusal)"
         if self.status.state is State.OFFLINE:
             text += ": someone rowed, press Menu on the monitor or call terminate()"
         return text
+
+
+LICENCE_ERROR = 128
+
+
+class Locked(Refused):
+    """The PM keeps this workout for the programs it has authorised: over USB, everything
+    but a distance, a time and the stored workouts [real]."""
+
+    def __str__(self) -> str:
+        return (
+            "over USB this monitor takes such a workout only from an authorised program "
+            f"(error {LICENCE_ERROR}); over Bluetooth it takes it from anyone"
+        )
 
 
 class NotTaken(Exception):  # noqa: N818 - a fact about the PM, not a failure of ours
@@ -44,9 +67,26 @@ class NotTaken(Exception):  # noqa: N818 - a fact about the PM, not a failure of
         return f"accepted, but not taken: the PM shows {self.seconds} s, {self.metres} m, workout type {name}"
 
 
+@dataclass(frozen=True)
+class Programmed:
+    """A workout the monitor took."""
+
+    status: Status
+    public: bool
+    """By the public route."""
+    exact: bool
+    """The monitor gave the amount back. Otherwise it only told the kind of workout, and for
+    a stored one, nothing could be compared."""
+    workout_type: int | None
+    """The kind it shows, a ``workouts.WorkoutType``."""
+
+
 _TYPES = frozenset(workouts.WorkoutType)
 _READINGS, _READING_STEP = 11, 0.2
 """The PM still gives the previous goal for up to a second [real]: look for two."""
+_WAITS_OFFLINE = 15
+_AMOUNT_GIVEN_BACK = frozenset({workouts.Goal.TIME, workouts.Goal.DISTANCE})
+_Verdict = Callable[[readings.Fine, int | None], bool]
 
 
 class Monitor:
@@ -90,6 +130,75 @@ class Monitor:
         self._link.exchange(bytes((Cmd.GO_FINISHED,)))
         return self.send(bytes((Cmd.RESET,))).status
 
+    def clear(self) -> Status:
+        """Back to the main menu from anywhere, counters at zero.
+
+        ``reset`` is refused when someone rowed without a program (OFFLINE), and leaves the
+        metres of the last row on the counter [real]. This ends the row in progress."""
+        if self._link.exchange(bytes((Cmd.GO_FINISHED,))).status.state is State.OFFLINE:
+            self.terminate()
+            for _ in range(_WAITS_OFFLINE):  # 1 to 2 seconds on a real one [real]
+                if self.status().state is not State.OFFLINE:
+                    break
+                self._sleep(_READING_STEP)
+        self._link.exchange(bytes((Cmd.GO_IDLE,)))
+        return self.send(bytes((Cmd.RESET,))).status
+
+    def program(self, workout: programs.Workout, *, in_use: bool = False) -> Programmed:
+        """Put a workout on the monitor, over USB or Bluetooth, and check that it took it.
+
+        ``programs`` chooses the public or the proprietary route. Whatever was in progress
+        ends first. Raises ``Refused``, ``Locked`` when the monitor wants an authorisation,
+        ``NotTaken`` when it accepts and shows another workout.
+
+        ``in_use``: also send GO_IN_USE after a proprietary workout. Without it the monitor
+        turns OFFLINE at the first stroke and never says FINISHED [real]; that the workout
+        survives it is [assumed], and read back. The public route always sends it."""
+        route = programs.route(workout)
+        try:
+            return self._program_once(route, in_use)
+        except NotTaken:  # an old count: the same workout sent again is right [real]
+            return self._program_once(route, in_use)
+
+    def _program_once(self, route: programs.Route, in_use: bool) -> Programmed:
+        self.clear()
+        before = self.last_error()
+        for contents in route.frames:
+            status = self._link.exchange(contents).status
+            if not status.accepted:
+                error = self.last_error()
+                if error == LICENCE_ERROR and not route.public:
+                    raise Locked(status, error)
+                raise Refused(status, error, older=bool(error) and error == before)
+        kind = None if route.public else self._check(route)
+        if route.public or in_use:
+            status = self._go_in_use()
+            if status.state is not State.IN_USE:
+                raise Refused(status)
+            kind = self._check(route)
+        exact = route.goal is not None and route.goal[0] in _AMOUNT_GIVEN_BACK
+        return Programmed(status, route.public, exact, kind)
+
+    def _check(self, route: programs.Route) -> int | None:
+        if route.goal is not None:
+            return self._read_until(_shows(*route.goal))
+        if route.workout_type is not None:
+            return self._read_until(lambda _, kind: kind == route.workout_type)
+        self._sleep(_READINGS * _READING_STEP)  # a stored workout: nothing to compare
+        return readings.workout_type(self._link.exchange(readings.TAKEN))
+
+    def _read_until(self, right: _Verdict) -> int | None:
+        """The kind of workout shown, once ``right`` agrees. Raises ``NotTaken``."""
+        fine, kind = readings.Fine(None, None), None
+        for attempt in range(_READINGS):
+            if attempt:
+                self._sleep(_READING_STEP)
+            reply = self._link.exchange(readings.TAKEN)
+            fine, kind = readings.fine(reply), readings.workout_type(reply)
+            if right(fine, kind):
+                return kind
+        raise NotTaken(fine.seconds, fine.metres, kind)
+
     def start_public(self, contents: bytes) -> Status:
         """Reset, program contents made by ``workouts.public``, GO_IN_USE, then read back.
 
@@ -111,21 +220,16 @@ class Monitor:
         """Does the PM show this goal, before the first stroke? Raises ``NotTaken``.
 
         It does not say how many calories were asked: only their kind is compared."""
-        fine, kind = readings.Fine(None, None), None
-        for attempt in range(_READINGS):
-            if attempt:
-                self._sleep(_READING_STEP)
-            reply = self._link.exchange(readings.TAKEN)
-            fine, kind = readings.fine(reply), readings.workout_type(reply)
-            if _shows(goal, amount, fine, kind):
-                return
-        raise NotTaken(fine.seconds, fine.metres, kind)
+        self._read_until(_shows(goal, amount))
 
     def _start_public(self, contents: bytes) -> Status:
         self.reset()
         reply = self._link.exchange(contents)
         if not reply.status.accepted:
             raise Refused(reply.status, self.last_error())
+        return self._go_in_use()
+
+    def _go_in_use(self) -> Status:
         status = self.send(bytes((Cmd.GO_IN_USE,))).status
         if status.state is not State.IN_USE:
             # Seen in another project: GO_IDLE and GO_IN_USE together succeed then.
@@ -146,12 +250,16 @@ class Monitor:
         self.send(workouts.display_units(units))
 
 
-def _shows(goal: workouts.Goal, amount: int, fine: readings.Fine, kind: int | None) -> bool:
-    """On a goal of distance or time, the PM gives what is left [real]."""
-    if fine.seconds is None or fine.metres is None:
-        return False
-    if goal is workouts.Goal.TIME:
-        return abs(fine.seconds - amount) < 0.05
-    if goal is workouts.Goal.DISTANCE:
-        return fine.seconds == 0 and abs(fine.metres - amount) < 0.05
-    return kind == workouts.WorkoutType.CALORIES and fine.seconds == fine.metres == 0
+def _shows(goal: workouts.Goal, amount: int) -> _Verdict:
+    """Is this goal the one on the screen? On distance or time, the PM gives what is left [real]."""
+
+    def right(fine: readings.Fine, kind: int | None) -> bool:
+        if fine.seconds is None or fine.metres is None:
+            return False
+        if goal is workouts.Goal.TIME:
+            return abs(fine.seconds - amount) < 0.05
+        if goal is workouts.Goal.DISTANCE:
+            return fine.seconds == 0 and abs(fine.metres - amount) < 0.05
+        return kind == workouts.FIXED_TYPES[goal] and fine.seconds == fine.metres == 0
+
+    return right

@@ -2,7 +2,7 @@
 
 import pytest
 
-from pm5_csafe import Goal, Monitor, State, fake, readings
+from pm5_csafe import Fixed, Goal, Monitor, State, fake, readings
 from pm5_csafe.bluetooth import BluetoothLink
 from pm5_csafe.fake import FakeHid, FakeLink, FakePm5, FakeRadio, Quirks, Rower, Session
 from pm5_csafe.link import Link
@@ -73,8 +73,7 @@ def test_an_old_count_goes_on_with_the_new_goal_and_only_once() -> None:
 
 def test_a_finished_workout_leaves_nothing_ready_to_row() -> None:
     pm = FakePm5()
-    for frame in fixed(Goal.DISTANCE, 500):
-        pm.process(frame)
+    Monitor(FakeLink(pm)).start_public(public(Goal.DISTANCE, 500))
     pm.row(seconds=100, metres=500)
     pm.wait(220)
     assert pm.state is State.READY
@@ -84,13 +83,21 @@ def test_a_finished_workout_leaves_nothing_ready_to_row() -> None:
 
 def test_a_second_proprietary_workout_follows_the_first() -> None:
     pm = FakePm5()
-    monitor = Monitor(FakeLink(pm), sleep=lambda _: None)
+    monitor = Monitor(FakeLink(pm), sleep=pm.wait)
     for metres in (500, 600):
+        monitor.clear()
         monitor.start(fixed(Goal.DISTANCE, metres))
         pm.row(seconds=10, metres=40)
-        assert (pm.state, pm.metres) == (State.IN_USE, pytest.approx(40))
+        assert (pm.state, pm.metres) == (State.OFFLINE, pytest.approx(40))
         pm.row(seconds=200, metres=800)
-        assert (pm.state, pm.metres) == (State.FINISHED, metres)
+        assert (pm.state, pm.metres) == (State.OFFLINE, metres)  # it never says FINISHED [real]
+
+
+def test_put_in_use_a_proprietary_workout_says_finished() -> None:
+    pm = FakePm5()
+    Monitor(FakeLink(pm), sleep=pm.wait).program(Fixed(Goal.CALORIES, 5), in_use=True)
+    pm.row(seconds=60, metres=240)
+    assert pm.state is State.FINISHED
 
 
 # ── OFFLINE ───────────────────────────────────────────────────────────────────

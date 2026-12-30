@@ -22,7 +22,11 @@ First version, 0.1.0.
 - Simulated monitor: a rower and a workout that goes on in time (`start_rowing`, `wait`),
   the delays between states, calories, `Quirks`, several monitors and addresses
   (`FakeChain`), and methods to redefine for the commands it does not know.
-
+- `Monitor.program`: any workout (`Fixed`, `JustRow`, `Intervals`, `Variable`, `Stored`), over
+  USB or Bluetooth. It picks the route, reads back what the monitor took, and raises
+  `Locked` when the monitor wants an authorisation. `Monitor.clear` leaves OFFLINE too.
+- `on_open`, on every link: a function called each time the link opens.
+- Simulated monitor: the stored workouts, `SET_PROGRAM` 1 to 10.
 - `UsbLink` and `BluetoothLink`: `gap` between two frames, `exchange(..., destination=)` for
   extended frames, `send_raw` to send a wrong frame on purpose, and `UsbLink.listen`.
 - The trace names the frames thrown away: `"x"` answers another question, `"?"` is damaged.
@@ -52,6 +56,7 @@ First version, 0.1.0.
   and the fine time as two real monitors give them.
 - Bluetooth: a refusal keeps bit 7 as it was on a real PM5. It was dropped as an old reply,
   and the question timed out.
+- Simulated monitor: a proprietary workout without GO_IN_USE turns OFFLINE at the first stroke.
 - Simulated monitor: GO_IDLE is refused during a workout, terminate leaves OFFLINE.
 - `Refused` in state OFFLINE also names `terminate()`, and `last_error` no longer says that
   reading clears the error.

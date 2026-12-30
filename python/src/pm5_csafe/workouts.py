@@ -61,13 +61,15 @@ class DisplayUnits(IntEnum):
 SCREEN_TYPE_WORKOUT = 1
 MAX_SPLITS = 50
 MAX_REST = 595
+PUBLIC_DISTANCE = 50_000
+"""Metres: the longest distance goal of the public route [p. 50]."""
 
-_FIXED = {
+FIXED_TYPES = {
     Goal.TIME: WorkoutType.TIME,
     Goal.CALORIES: WorkoutType.CALORIES,
     Goal.DISTANCE: WorkoutType.DISTANCE,
 }
-_INTERVAL = {
+INTERVAL_TYPES = {
     Goal.TIME: WorkoutType.TIME_INTERVAL,
     Goal.CALORIES: WorkoutType.CALORIE_INTERVAL,
     Goal.DISTANCE: WorkoutType.DISTANCE_INTERVAL,
@@ -126,7 +128,7 @@ def _duration(code: Pm, goal: Goal, amount: int) -> bytes:
 
 def public(goal: Goal, amount: int, split: int | None = None) -> bytes:
     """Goal, split and SET_PROGRAM in one frame. Follow it with GO_IN_USE."""
-    limits = _FIXED_LIMITS | {Goal.DISTANCE: (100, 50_000)}
+    limits = _FIXED_LIMITS | {Goal.DISTANCE: (100, PUBLIC_DISTANCE)}
     _check(goal, amount, limits)
     if goal is Goal.CALORIES:
         # The public split has no calorie form, so none is sent. Firmware 39 accepts the goal
@@ -180,7 +182,7 @@ def fixed(goal: Goal, amount: int, split: int | None = None) -> list[bytes]:
     """A distance, a time or a number of calories, with splits."""
     _check(goal, amount, _FIXED_LIMITS)
     commands = [
-        long(Pm.SET_WORKOUT_TYPE, bytes((_FIXED[goal],))),
+        long(Pm.SET_WORKOUT_TYPE, bytes((FIXED_TYPES[goal],))),
         _duration(Pm.SET_WORKOUT_DURATION, goal, amount),
         _duration(Pm.SET_SPLIT_DURATION, goal, _checked_split(goal, amount, split)),
         *_start(),
@@ -191,7 +193,7 @@ def fixed(goal: Goal, amount: int, split: int | None = None) -> list[bytes]:
 def intervals(interval: Interval) -> list[bytes]:
     """The same interval, repeated until the rower stops."""
     commands = [
-        long(Pm.SET_WORKOUT_TYPE, bytes((_INTERVAL[interval.goal],))),
+        long(Pm.SET_WORKOUT_TYPE, bytes((INTERVAL_TYPES[interval.goal],))),
         _duration(Pm.SET_WORKOUT_DURATION, interval.goal, interval.amount),
         long(Pm.SET_REST_DURATION, interval.rest.to_bytes(2, "big")),
         *_start(),

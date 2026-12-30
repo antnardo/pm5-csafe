@@ -43,8 +43,10 @@ Page numbers are those printed at the foot of the page.
 **The Python library has run on firmware 39, on a rower, over USB**: status, identity,
 measurements, reset, a workout of the public route read back (distance and time; a calorie
 goal by the public route was accepted but not honoured **[real]**), display units,
-terminate.
-Its Bluetooth link and the Arduino library have only run against simulators. The rest of
+terminate. **Over Bluetooth**, on firmware 39 too: the same, and seven workouts of the
+proprietary route, whose type was read back right each time (distance, time, calories,
+repeated distance intervals, variable intervals, just row).
+`Monitor.program` and the Arduino library have only run against simulators. The rest of
 what we saw on real monitors, we saw with other programs of ours, whose lessons are used
 here.
 
@@ -62,7 +64,7 @@ of the public route before us; we have since seen it too.
 display units while rowing, frames in several writes, replies in several notifications,
 bit 7, the states that refuse a reset, the unit of the pace and the fine measurements.
 
-**Refused on the firmware 39 monitor**: programming a workout by the proprietary route,
+**Refused over USB on the firmware 39 monitor**: programming a workout by the proprietary route,
 without a licence, with error 128 on the screen and in the register. Display units and
 terminate pass by that same route. **Never seen by us**: what a monitor does with a frame
 whose checksum or stuffing is wrong.

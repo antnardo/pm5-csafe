@@ -37,7 +37,8 @@ print(Monitor(FakeLink()).reset().state.name)  # READY
 | --- | --- |
 | `frame` | build, read, cut and join frames |
 | `commands`, `reply` | lay out commands, read answers |
-| `workouts`, `readings` | workouts, measurements, notifications |
+| `programs` | workouts as objects, for `Monitor.program` |
+| `workouts`, `readings` | frames of the workouts, measurements, notifications |
 | `usb`, `bluetooth` | the two links |
 | `monitor` | the usual tasks, over any link |
 | `explain` | what each byte is for, also `python -m pm5_csafe` |
@@ -45,7 +46,7 @@ print(Monitor(FakeLink()).reset().state.name)  # READY
 | `fake` | a [simulated monitor](https://github.com/antnardo/pm5-csafe/blob/main/docs/simulator.md), for tests: a rower, time you move at will, refusals and faults |
 
 The USB link has run on firmware 39, on a rower: measurements, reset, workouts of the
-public route and display units. That monitor refused the workouts of the proprietary route.
-The Bluetooth link has only run against the simulator. The guide, the proofs and the
+public route and display units. That monitor refused the workouts of the proprietary route over
+USB, and took them over Bluetooth. The guide, the proofs and the
 examples are in the
 [repository](https://github.com/antnardo/pm5-csafe).

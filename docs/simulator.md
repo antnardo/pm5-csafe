@@ -45,6 +45,7 @@ Without a setting, it behaves as the two monitors we had in hand, firmware 39 an
 | Rowing without a workout: OFFLINE, every reading answered, every public order refused, until Menu or terminate | **[real]**, a goal **[shared]** |
 | Orders in a wrapper are refused then too, except terminate | **[assumed]** |
 | The clock starts with the first stroke | **[real]** |
+| A proprietary workout without GO_IN_USE turns OFFLINE at the first stroke, and never FINISHED | **[real]** |
 | When rowing stops, the pace, the power, the rate and the ordinary time stay on the screen, while the fine time goes on | **[real]** |
 | A goal shorter than the split left by the workout before is refused | **[real]** |
 | So is any goal of another kind than that split. Seen for 2 minutes and for 300 calories after 500 m; longer ones were not tried. (A calorie goal is not honoured even when accepted: [workouts](workouts.md).) | **[real]** |
@@ -61,7 +62,7 @@ Without a setting, it behaves as the two monitors we had in hand, firmware 39 an
 | `rowing_already` | someone rowed before your program came: OFFLINE at once **[real]** |
 | `remembered_split` | the split of the workout before, in metres **[real]** |
 | `keeps_old_count` | the first goal after rowing starts with the old count **[real]** |
-| `refuses_proprietary_workouts` | workouts of the proprietary route get error 128, for want of a licence. Our two monitors do it **[real]**, the simulator does not unless asked |
+| `refuses_proprietary_workouts` | workouts of the proprietary route get error 128, for want of a licence. Our two monitors do it over USB **[real]**, the simulator does not unless asked |
 | `ignores_public_calories` | a public calorie goal is accepted and the workout before stays, as on firmware 39 **[real]** |
 | `strict_screen` | unknown display units are refused. Our monitors accept them **[real]** |
 | `late_start` | GO_IN_USE is ignored in the frame that sets the goal **[assumed]** |

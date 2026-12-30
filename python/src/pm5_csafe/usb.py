@@ -94,7 +94,7 @@ class UsbLink(LinkBase):
         except OSError as error:
             raise RuntimeError(f"cannot open the monitor, is another program using it? {error}") from error
         self._device = device
-        return self
+        return self._ready()
 
     def close(self) -> None:
         if self._device is not None:

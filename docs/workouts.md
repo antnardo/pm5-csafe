@@ -1,6 +1,27 @@
 # Workouts
 
-There are two routes. Choose one per session, do not mix them **[p. 84]**.
+In Python, say what you want: `program` picks the route, sends the workout and reads back
+what the monitor took. The call is the same over USB and Bluetooth.
+
+```python
+from pm5_csafe import Fixed, Goal, Interval, Intervals, Locked, Monitor, Stored, Variable
+from pm5_csafe.fake import FakeLink
+
+monitor = Monitor(FakeLink())  # or UsbLink(), or BluetoothLink("430000000")
+monitor.program(Fixed(Goal.DISTANCE, 2000, split=500))
+monitor.program(Fixed(Goal.CALORIES, 100))
+monitor.program(Intervals(Interval(Goal.DISTANCE, 500, rest=30)))
+monitor.program(Variable([Interval(Goal.TIME, 60, rest=60), Interval(Goal.DISTANCE, 250)]))
+monitor.program(Stored(3))
+```
+
+It ends whatever is in progress: ask nobody to row. It raises `Refused` when the monitor
+says no, `Locked` when it wants an authorisation (over USB, everything but a distance, a
+time and the stored workouts), and `NotTaken` when it accepts and shows another workout.
+`exact` in the result says whether the monitor gave the amount back, or only the kind.
+
+The rest of this page is what travels. There are two routes. The document asks not to mix
+them in one session **[p. 84]**.
 
 | | Public | Proprietary |
 | --- | --- | --- |
@@ -11,8 +32,9 @@ There are two routes. Choose one per session, do not mix them **[p. 84]**.
 | Last step | GO_IN_USE | screen command |
 | Numbers | low byte first | high byte first |
 
-The public route has run on real monitors, over USB and Bluetooth; the proprietary route
-we have only met refused over USB, with error 128 for want of a licence. See
+The public route has run on real monitors, over USB and Bluetooth. The proprietary route
+passed over Bluetooth, on firmware 39, without any authorisation **[real]**; over USB the
+same monitor refused it with error 128 **[real]**. See
 [what is proven](README.md#what-is-proven). A **calorie goal by the public route is a
 special case**: see below.
 
@@ -65,9 +87,9 @@ things happen, over USB and over Bluetooth alike:
   never calories (`0x0a`).
 
 So **acceptance is not application**: on a calorie goal, read the type back to be sure it
-was taken. Calories are only reached by the proprietary route, which needs an
-authorisation from Concept2 (see [the licence](commands.md#wrappers-two-languages-in-one));
-this project does not carry one.
+was taken. Calories are only reached by the proprietary route: over Bluetooth, or over USB
+with an authorisation from Concept2 (see
+[the licence](commands.md#wrappers-two-languages-in-one)), which this project does not carry.
 
 We send GO_IN_USE in its own frame, as figure 8 does **[p. 63]**: each step then has its
 own verdict. Nothing says that it is required. Py3Row puts it after SET_PROGRAM, in the
@@ -109,6 +131,12 @@ over CSAFE.
 
 Everything fits in one frame, but each command may also travel in its own, with its own
 wrapper **[p. 85]**. That helps when the transport carries small packets.
+
+The workout is on the screen, and the state stays READY. At the first stroke it turns
+OFFLINE, and never says FINISHED **[real]**: a program that waits for the end must read the
+time and the distance instead. GO_IN_USE after the workout, `program(..., in_use=True)`,
+should give the states of the public route; that it keeps the workout is **[assumed]**, so
+`program` reads it back.
 
 | Workout | Type | Unit byte |
 | --- | --- | --- |

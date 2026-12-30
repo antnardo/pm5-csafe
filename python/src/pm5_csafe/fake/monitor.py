@@ -12,6 +12,7 @@ from pm5_csafe.reply import Previous, State
 from pm5_csafe.workouts import SCREEN_TYPE_WORKOUT, DisplayUnits, Goal, Screen, WorkoutType
 
 DURATION_ERROR = 64
+WORKOUT_NUMBER_ERROR = 381
 SPLIT_ERROR = 65
 LICENCE_ERROR = 128
 
@@ -81,7 +82,7 @@ class Quirks:
     """GO_IN_USE is ignored at the end of a frame that also sets the goal. Seen by another
     public project, never by us [assumed]."""
     refuses_proprietary_workouts: bool = False
-    """Workouts of the proprietary route need a licence: error 128, on our monitors [real]."""
+    """Workouts of the proprietary route need a licence: error 128, on our monitors over USB [real]."""
     ignores_public_calories: bool = False
     """A public calorie goal is accepted, and the workout before stays: firmware 39 [real]."""
     strict_screen: bool = False
@@ -116,6 +117,8 @@ class FakePm5:
         self.heart_rate = 0
         self.drag_factor = 120
         self.split: tuple[Goal, int] | None = None
+        self.stored: dict[int, tuple[Goal, int]] = {n: (Goal.DISTANCE, 1000 * n) for n in range(1, 11)}
+        """What SET_PROGRAM 1 to 10 loads [real]. These distances are invented."""
         self.screen: int | None = None
         self.shown_error = 0
         """The number on the screen after a damaged frame."""
@@ -364,6 +367,11 @@ class FakePm5:
             self._wanted = Goal.CALORIES, int.from_bytes(data, "little")
         elif code in (Cmd.SET_TIME_GOAL, Cmd.SET_DISTANCE_GOAL, Cmd.SET_CALORIE_GOAL):
             raise Refusal(previous=Previous.BAD)  # [assumed]
+        elif code == Cmd.SET_PROGRAM and data and data[0]:
+            if data[0] not in self.stored:
+                raise Refusal(WORKOUT_NUMBER_ERROR)  # [real]
+            self.workout_type = _TYPES[self.stored[data[0]][0]]
+            self.set_goal(self.stored[data[0]])
         elif code == Cmd.SET_PROGRAM and self._wanted is not None:
             self.check_goal(*self._wanted, _LIMITS[self._wanted[0]])
             if self._wanted[0] is Goal.CALORIES and self.quirks.ignores_public_calories:

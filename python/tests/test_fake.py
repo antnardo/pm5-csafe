@@ -295,7 +295,8 @@ def test_a_proprietary_workout_starts_with_the_first_stroke() -> None:
     for frame in fixed(Goal.DISTANCE, 2000):
         assert ask(pm, frame.hex()).status.accepted
     pm.row(seconds=10, metres=40)
-    assert (pm.state, pm.goal) == (State.IN_USE, (Goal.DISTANCE, 2000))
+    assert (pm.state, pm.goal) == (State.OFFLINE, (Goal.DISTANCE, 2000))  # [real]
+    assert pm.metres == pytest.approx(40)
 
 
 # ── extending it ──────────────────────────────────────────────────────────────

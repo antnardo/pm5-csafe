@@ -23,17 +23,31 @@ class Link(Protocol):
 
 
 class LinkBase:
-    """Context manager and trace."""
+    """Context manager, trace, and what to do each time the link opens."""
 
     def __init__(self, trace: Trace | None = None) -> None:
         self.trace = trace
+        self.on_open: Callable[[Self], None] | None = None
+        """Called with the link at the end of every ``open()``, before anyone else uses it:
+        check the serial number, set the units... If it raises, the link closes and
+        ``open()`` raises the same error."""
+
+    def _ready(self) -> Self:
+        """The end of ``open()``."""
+        if self.on_open is not None:
+            try:
+                self.on_open(self)
+            except BaseException:
+                self.close()
+                raise
+        return self
 
     def _note(self, direction: str, data: bytes) -> None:
         if self.trace is not None:
             self.trace(direction, data)
 
     def open(self) -> Self:
-        return self
+        return self._ready()
 
     def close(self) -> None:
         return None

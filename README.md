@@ -25,13 +25,12 @@ This project does that part, and explains it:
   [the errors we found in the official document](docs/official-document-errors.md).
 
 ```python
-from pm5_csafe import Goal, Monitor
+from pm5_csafe import Fixed, Goal, Monitor
 from pm5_csafe.bluetooth import BluetoothLink
-from pm5_csafe.workouts import public
 
 with BluetoothLink("430000000") as link:  # the number on the Connect screen
     monitor = Monitor(link)
-    monitor.start_public(public(Goal.DISTANCE, 2000, split=500))
+    monitor.program(Fixed(Goal.DISTANCE, 2000, split=500))
     print(monitor.measurements())
 ```
 
@@ -73,7 +72,8 @@ The library is young, and has met few monitors:
 | --- | --- |
 | Python over USB: status, measurements, reset, workout of the public route, display units | firmware 39, on a rower |
 | Python over USB: workouts and intervals of the proprietary route | firmware 39, which **refused** them, with error 128 |
-| Python over Bluetooth | the simulator only |
+| Python over Bluetooth: measurements, workouts of both routes, display units | firmware 39, on a rower |
+| `Monitor.program`, stored workouts | the simulator only; the frames and their order were seen on firmware 39 |
 | Arduino library | the simulator only |
 
 The protocol itself, with programs of our own, in December 2026:

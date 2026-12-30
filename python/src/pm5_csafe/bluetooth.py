@@ -140,7 +140,7 @@ class BluetoothLink(LinkBase):
         except BaseException:
             self.close()
             raise
-        return self
+        return self._ready()
 
     def close(self) -> None:
         if self._loop is None or self._thread is None:

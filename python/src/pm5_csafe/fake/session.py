@@ -75,7 +75,8 @@ class Session:
     phase: Phase = Phase.WAITING
     goal: tuple[Goal, float] | None = None
     ready_to_row: bool = False
-    """READY, but with a workout on the screen: rowing starts it."""
+    """READY, but with a workout on the screen: rowing starts it, and the
+    state becomes OFFLINE [real]."""
 
     seconds: float = 0.0
     metres: float = 0.0
@@ -155,7 +156,8 @@ class Session:
             return
         if self.state_follows:
             if self.state is State.READY and self.ready_to_row:
-                self.enter(State.IN_USE, now)  # [assumed]
+                # A proprietary workout without GO_IN_USE is counted, but OFFLINE [real].
+                self.enter(State.OFFLINE, now)
             elif self.state is State.READY:  # nobody asked for it [p. 49] [real]
                 self.clear()
                 self.goal = None
@@ -232,7 +234,7 @@ class Session:
         if self.phase is Phase.ROWING and self._goal_reached():
             self.phase, self.end = Phase.ENDED, now
             self.seconds_at_stroke = self.seconds
-            if self.state_follows:
+            if self.state_follows and self.state is not State.OFFLINE:  # never says it [real]
                 self.enter(State.FINISHED, now)
         elif self.end is not None and now >= self.end + LOGGING:
             self.phase = Phase.LOGGED

@@ -7,8 +7,8 @@
      24 02 00 00             SET_PROGRAM: take what was just configured
 > F1 85 85 F2                GO_IN_USE: show the workout, ready to row
 
-The public route has run on real monitors (firmware 39); the library's own Bluetooth link
-has only met the simulator. See "What is proven" in the guide.
+The public route has run on real monitors (firmware 39), over USB and Bluetooth.
+See "What is proven" in the guide.
 """
 
 from _common import link
