@@ -5,12 +5,16 @@ There are two routes. Choose one per session, do not mix them **[p. 84]**.
 | | Public | Proprietary |
 | --- | --- | --- |
 | Transport | USB and Bluetooth | Bluetooth, USB in part |
-| Distance, time, calories | yes | yes |
+| Distance and time | yes | yes |
+| Calories | accepted but not honoured on firmware 39 **[real]** | yes |
 | Intervals | no | yes |
 | Last step | GO_IN_USE | screen command |
 | Numbers | low byte first | high byte first |
 
-Neither has been seen by us on a real monitor: see [what is proven](README.md#what-is-proven).
+The public route has run on real monitors, over USB and Bluetooth; the proprietary route
+we have only met refused over USB, with error 128 for want of a licence. See
+[what is proven](README.md#what-is-proven). A **calorie goal by the public route is a
+special case**: see below.
 
 ## Public route
 
@@ -48,15 +52,45 @@ The goal counts in seconds and the split in hundredths. 300 calories:
 ```
 
 This one carries no split: the public command knows time and distance only **[p. 55]**.
-The monitor remembers the split of the workout before (see [limits](#limits)). What it
-does with it on a calorie goal is **unknown**: read the verdict, and the error if it is
-refused.
+The monitor remembers the split of the workout before (see [limits](#limits)).
+
+**A calorie goal by the public route is not honoured on firmware 39** **[real]**. Two
+things happen, over USB and over Bluetooth alike:
+
+- sent after a distance workout, with the distance split still remembered, it is refused
+  with error 65: a distance split does not suit a calorie goal;
+- sent with a calorie split of its own, the frame is **accepted**, and nothing in the
+  reply says otherwise — but the monitor keeps the previous workout. Read the workout
+  type back (see the proprietary table below for the codes): it stays distance or time,
+  never calories (`0x0a`).
+
+So **acceptance is not application**: on a calorie goal, read the type back to be sure it
+was taken. Calories are only reached by the proprietary route, which needs an
+authorisation from Concept2 (see [the licence](commands.md#wrappers-two-languages-in-one));
+this project does not carry one.
 
 We send GO_IN_USE in its own frame, as figure 8 does **[p. 63]**: each step then has its
 own verdict. Nothing says that it is required. Py3Row puts it after SET_PROGRAM, in the
 same frame, and real monitors are used that way **[assumed]**. If the state is
 not IN_USE afterwards, the library sends GO_IDLE and GO_IN_USE together, `F1 82 85 07 F2`,
 an idea found in RowingExergame-VR **[assumed]**.
+
+### Loading a stored workout
+
+`SET_PROGRAM` carries a program number. `00` is the workout just configured. The other
+numbers reach the monitor's own stored workouts: on firmware 39, `SET_PROGRAM 1` to
+`SET_PROGRAM 10` followed by GO_IN_USE load and start the stored workout of that slot
+**[real]**.
+
+```text
+> F1 24 02 03 00 25 F2      SET_PROGRAM 3: the third stored workout
+> F1 85 85 F2               GO_IN_USE
+```
+
+Numbers 11 to 15 are refused with error 381, `wrong workout number` **[real]**. The
+workout that a slot holds is loaded as it stands, whatever its kind; none of the stored
+workouts we met was a calorie goal. What a slot contains is set on the monitor itself, not
+over CSAFE.
 
 ## Proprietary route
 
@@ -191,3 +225,8 @@ The same command changes what the monitor shows, without touching the workout
 | 46 (`2E`) | calories |
 
 The document prints these values in decimal and the bytes in hexadecimal.
+
+Forcing a unit this way **blanks the other lines of the screen** until a workout fills
+them again **[real]**. The forced display survives Menu and RESET, but not a power-off; a
+proprietary workout followed by terminate restores the lines. This command works over USB
+as well as Bluetooth, without a licence **[real]**.
