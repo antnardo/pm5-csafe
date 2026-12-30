@@ -43,7 +43,7 @@ which ones were met on a real monitor, with the [usual marks](README.md#how-sure
 | 165 | long command not understood | | |
 | 166 | frame too long | 120 bytes at most | |
 | 380 | invalid command | | |
-| 381 | wrong workout number | | |
+| 381 | wrong workout number | SET_PROGRAM takes 0, or a stored workout 1 to 10: [workouts](workouts.md#loading-a-stored-workout) | **[real]** |
 | 383 | wrong kind of frame | | |
 | 384 | wrong frame size | Check the length of the frame | **[shared]** |
 | 1700 | race: wrong workout type | | |

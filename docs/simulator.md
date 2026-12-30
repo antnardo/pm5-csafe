@@ -47,7 +47,7 @@ Without a setting, it behaves as the two monitors we had in hand, firmware 39 an
 | The clock starts with the first stroke | **[real]** |
 | When rowing stops, the pace, the power, the rate and the ordinary time stay on the screen, while the fine time goes on | **[real]** |
 | A goal shorter than the split left by the workout before is refused | **[real]** |
-| So is any goal of another kind than that split. Seen for 2 minutes and for 300 calories after 500 m; longer ones were not tried | **[assumed]** |
+| So is any goal of another kind than that split. Seen for 2 minutes and for 300 calories after 500 m; longer ones were not tried. (A calorie goal is not honoured even when accepted: [workouts](workouts.md).) | **[real]** |
 | The error register keeps the first error, even once read | **[real]** |
 | PAUSED after 6 s, 220 s if never begun. FINISHED after 220 s more | **[p. 48-50]** |
 | Power and calories from the speed | **[p. 117]** |

@@ -17,9 +17,10 @@ The frames are the same. Everything around them differs.
 | Measurements | ask each time | the PM5 sends them, every 100 ms to 1 s |
 | Public commands | yes | yes |
 | Proprietary commands | limited without authentication **[p. 7-8]** | yes **[p. 7-8]** |
-| Distance, time, calories | yes, public route | yes, both routes |
-| Intervals | not without authentication **[assumed]** | yes |
-| Display units | not without authentication **[assumed]** | yes |
+| Distance and time | yes, public route | yes, both routes |
+| Calories | public route accepted but not honoured on firmware 39 **[real]** | proprietary route |
+| Intervals | not without authentication **[real]** | yes |
+| Display units | yes **[real]** | yes |
 | Range | the cable | a room, shared with everyone's phones |
 | Python | `hidapi` | `bleak` |
 | ESP32 | USB host needed, not in this library | yes |
