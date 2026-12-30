@@ -38,6 +38,9 @@ Every UUID has the form `CE06xxxx-43E5-11E4-916C-0800200C9A66`.
 | `0034` | sample rate: 0 = 1 s, 1 = 500 ms, 2 = 250 ms, 3 = 100 ms | write |
 | `0035` | lengths, times and forces of the stroke | notify, 20 bytes |
 | `0036` | power, calories per hour, stroke count | notify, 15 or 18 bytes |
+| `0037`, `0038` | a split or an interval that ends: time, distance, rest, averages | notify, 18 and 19 bytes |
+| `0039`, `003A` | summary at the end of the workout | notify, 20 and 19 bytes |
+| `003D` | force curve, in several notifications | notify |
 
 The documents give `0022` as readable only. Real monitors accept a subscription to it
 **[real]**.
@@ -113,6 +116,20 @@ D0 07 00    workout duration
 These are not CSAFE frames: no start, no checksum, always low byte first **[p. 17-22]**.
 
 A heart rate of 255 means that there is no belt **[p. 18]**.
+
+In Python, `subscribe` gives the bytes and `notifications.DECODERS` the function that reads
+them. `ForceCurve` joins the pieces of `003D`. We have not checked `0035`, `0037` to `003A` and
+`003D` on a real monitor: their layout is that of the document **[assumed]**.
+
+```python
+from pm5_csafe.bluetooth import BluetoothLink, uuid
+from pm5_csafe.notifications import DECODERS
+
+
+def follow(link: BluetoothLink) -> None:
+    read = DECODERS[0x0035]
+    link.subscribe(uuid(0x0035), lambda data: print(read(data)))
+```
 
 ## On an ESP32, with ArduinoBLE
 

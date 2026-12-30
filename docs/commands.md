@@ -208,3 +208,41 @@ four bytes, high byte first **[p. 68-70]**.
 When the workout has a distance goal, this distance is what **remains** to row, not what
 has been rowed. Without a goal, it counts up **[real]**. In the same way, the time counts
 down on a time goal **[real]**: `E0 2E 00 00 00` before the first stroke of 2 minutes.
+
+## The workout in progress
+
+`Monitor.progress()` asks everything the public list has on the workout **[p. 55]**, in one
+frame:
+
+```text
+> F1 1A 07 A0 A3 89 8D 8E 9F CF C4 F2
+
+A0 A3    fine time and distance, as above
+89       workout type
+8D       workout state: waiting, rowing, resting, ended...
+8E       interval type
+9F       interval count
+CF       rest time, two bytes, low byte first
+```
+
+The time, the distance and the workout type have been read on a real monitor **[real]**, the
+others not yet **[assumed]**. The document does not give the unit of the rest time: the
+library returns the number as it comes.
+
+## Force curve, heartbeats, battery
+
+None of this has been tried on a real monitor **[assumed]**.
+
+`Monitor.force_curve()` reads the forces of the last drive, 16 numbers at a time, until a
+block comes back incomplete **[p. 56, 98-100]**. The monitor gives each number once: call it
+during the recovery, once per stroke.
+
+```text
+> F1 1A 03 6B 01 20 53 F2
+
+6B 01 20    GET_FORCEPLOTDATA, 32 bytes at most
+```
+
+The reply always has 33 bytes: how many count, then the numbers, low byte first.
+`Monitor.heartbeats()` works in the same way, and `Monitor.machine()` gives the battery level
+and the kind of machine. These two are proprietary reads.

@@ -8,6 +8,7 @@ from typing import Literal
 from pm5_csafe.commands import SHORT, WRAPPERS, Cmd, Pm, Units, Wrapper, split
 from pm5_csafe.fake.session import Phase, Session, power
 from pm5_csafe.frame import DEFAULT_ADDRESS
+from pm5_csafe.readings import BLOCK, IntervalType
 from pm5_csafe.reply import Previous, State
 from pm5_csafe.workouts import SCREEN_TYPE_WORKOUT, DisplayUnits, Goal, Screen, WorkoutType
 
@@ -55,6 +56,15 @@ def _commands(contents: bytes) -> list[tuple[int, bytes]] | None:
     except ValueError:
         return None
     return commands
+
+
+def _block(samples: list[int], size: int, order: Order) -> bytes:
+    """Up to ``size`` bytes of 16-bit numbers, taken out of ``samples``. Always 33 bytes, the
+    first telling how many count [p. 56]."""
+    count = min(size, BLOCK) // 2
+    taken, samples[:] = samples[:count], samples[count:]
+    data = b"".join(value.to_bytes(2, order) for value in taken)
+    return bytes((len(data),)) + data.ljust(BLOCK, b"\0")
 
 
 class Refusal(Exception):  # noqa: N818 - a normal answer of the monitor, not a fault
@@ -116,6 +126,13 @@ class FakePm5:
         self.toggle = False
         self.heart_rate = 0
         self.drag_factor = 120
+        self.interval_type = int(IntervalType.NONE)
+        """Of the last interval programmed."""
+        self.battery_percent = 100
+        self.machine_type = 5
+        self.force: list[int] = []
+        """Points of the force curve still to be read. Fill it: rowing does not."""
+        self.heartbeats: list[int] = []
         self.split: tuple[Goal, int] | None = None
         self.stored: dict[int, tuple[Goal, int]] = {n: (Goal.DISTANCE, 1000 * n) for n in range(1, 11)}
         """What SET_PROGRAM 1 to 10 loads [real]. These distances are invented."""
@@ -418,6 +435,13 @@ class FakePm5:
             if value is None:
                 return b""  # skipped, like any unknown command [assumed]
             return bytes((code, len(value))) + value if value else bytes((code,))
+        block = None
+        if code == Pm.GET_FORCE_PLOT and data:
+            block = _block(self.force, data[0], order)
+        elif code == Pm.GET_HEARTBEATS and data and not public:
+            block = _block(self.heartbeats, data[0], "little")  # as printed [p. 58, 74]
+        if block is not None:
+            return bytes((code, len(block))) + block
         if code == Pm.SET_SPLIT_DURATION and len(data) == 5:
             self._set_split(data, order)
         elif not public:
@@ -446,7 +470,8 @@ class FakePm5:
     def proprietary_read(self, code: int, now: float) -> bytes | None:
         """Data of a short proprietary command, empty for a bare acknowledgement, None if
         unknown. Extend it in a subclass."""
-        return None
+        known = {Pm.GET_BATTERY: self.battery_percent, Pm.GET_MACHINE_TYPE: self.machine_type}
+        return bytes((known[Pm(code)],)) if code in known else None
 
     def proprietary_write(self, code: int, data: bytes, now: float) -> bytes | None:
         """The same for a long command. Raise ``Refusal`` to refuse the frame."""
@@ -459,6 +484,8 @@ class FakePm5:
             self.set_goal((goal, int.from_bytes(data[1:], "big") / (100 if goal is Goal.TIME else 1)))
         elif code == Pm.SET_WORKOUT_TYPE and data:
             self.workout_type = data[0]
+        elif code == Pm.SET_INTERVAL_TYPE and data:
+            self.interval_type = data[0]
         elif code == Pm.SET_SCREEN_STATE:
             if len(data) != 2:
                 raise Refusal(previous=Previous.BAD)  # [assumed]
@@ -507,6 +534,12 @@ class FakePm5:
             return bytes((WorkoutType.JUST_ROW if free else self.workout_type,))
         if code == Pm.GET_WORKOUT_STATE:
             return bytes((session.phase,))
+        if code == Pm.GET_INTERVAL_TYPE:
+            return bytes((self.interval_type,))
+        if code == Pm.GET_INTERVAL_COUNT:
+            return b"\x00"  # intervals are not played
+        if code == Pm.GET_REST_TIME:
+            return bytes(2)
         if code == Pm.GET_SCREEN_STATUS:
             return b"\x00"  # nothing pending
         return None

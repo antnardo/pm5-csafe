@@ -125,7 +125,9 @@ How a workout goes on in time is the part of `Session`. Give yours with
 ## What it does not do
 
 - Intervals: the last one programmed counts as a single goal, without rest.
-- The force curve, heart rate belts, and the Bluetooth rowing notifications.
+- A force curve or heartbeats that follow the rowing: fill `pm.force` and `pm.heartbeats`
+  yourself, `Monitor` reads them as it would on a real one.
+- Targets, heart rate belts, and the Bluetooth rowing notifications.
 - In a free session, a real fine distance may still count down from the old goal
   **[real]**. Here it counts up.
 - A real RESET before the first stroke is sometimes accepted **[real]**. Here it never is.

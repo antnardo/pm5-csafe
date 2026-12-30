@@ -148,6 +148,8 @@ should give the states of the public route; that it keeps the workout is **[assu
 | Distance intervals | 7 | `80` |
 | Calorie intervals | 12 | `40` |
 | Variable intervals | 8 | each its own |
+| Variable intervals, one free rest at least | 9 | each its own |
+| Watt-minutes | 11, intervals 13 | `C0` |
 
 ## Intervals
 
@@ -178,6 +180,40 @@ The PM5 takes 50 intervals **[p. 98]**: the document says it for intervals with
 undefined rest, we apply it to all. About five fit in a frame: cut the list between
 two commands. For a fixed number of identical intervals, use this form too, since
 nothing in the repeated form says how many.
+
+### Rest as long as you like
+
+`Interval(..., rest=None)`: the next interval starts when the rower does **[p. 96-97]**. The
+intervals are described as above, with other types (03 time, 04 distance, 07 calories, 09
+watt-minutes) and a rest of 0. After the last one come two more commands:
+
+```text
+> F1 76 45 18 01 00 01 01 08 17 01 04 03 05 80 00 00 00 64 04 02 00 00 06 04 00 00 32 C8 14 01 01 18 01 01 17 01 03 03 05 00 00 00 2E E0 04 02 00 00 06 04 00 00 32 C8 14 01 01 01 01 09 05 05 80 00 00 00 00 13 02 01 01 8F F2
+
+17 01 04                distance, free rest
+01 01 09                after the last interval: workout type 9
+05 05 80 00 00 00 00    a split of 0 m, or the monitor adds the penalties of a biathlon
+```
+
+One interval repeated for ever has no such form: list it as many times as needed.
+
+### Watt-minutes and targets
+
+`Goal.WATT_MINUTES` counts work: 200 W for 5 minutes make 1000 watt-minutes. Types 11, and
+13 for the repeated interval; unit byte `C0` **[p. 90, 93]**.
+
+A target sets the pace boat: `Pace(125.0)` for 2:05 per 500 m, `Watts(200)`, or
+`CaloriesPerHour(900)`, on an interval or on a whole workout. It goes by the proprietary
+route.
+
+```text
+06 04 00 00 32 C8       target pace, 000032C8 = 13000 hundredths: 2:10 per 500 m
+15 02 00 C8             target power, 200 W
+16 02 03 84             target, 900 calories per hour
+```
+
+Free rest, watt-minutes and targets follow the document. **We have not tried them on a real
+monitor** **[assumed]**, and the document gives no limits for watt-minutes.
 
 ## Limits
 

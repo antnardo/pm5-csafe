@@ -81,6 +81,7 @@ class Session:
     seconds: float = 0.0
     metres: float = 0.0
     calories: float = 0.0
+    watt_minutes: float = 0.0
     seconds_at_stroke: float = 0.0
     """The ordinary time stops with the rower, the fine one goes on [real]."""
     shown: tuple[float, int] = (0.0, 0)
@@ -112,7 +113,7 @@ class Session:
 
     def clear(self) -> None:
         """Counters as before any workout. The goal stays."""
-        self.seconds = self.metres = self.calories = self.seconds_at_stroke = 0.0
+        self.seconds = self.metres = self.calories = self.watt_minutes = self.seconds_at_stroke = 0.0
         self.shown = (0.0, 0)
         self.rearm()
 
@@ -178,7 +179,7 @@ class Session:
         instants = [until, self.rower.next_change(now), self._deadline(now)]
         if self.phase is Phase.ROWING and self.goal is not None:
             goal, amount = self.goal
-            rate = self.rates(self.rower.pace(now)[0])[goal]
+            rate = self.rates(self.rower.pace(now)[0]).get(goal, 0.0)
             if rate > 0:
                 # One step of the clock at least, or a clock too coarse for the last
                 # millimetre would stay there for ever.
@@ -189,14 +190,24 @@ class Session:
         return max(now, min(instants))
 
     def rates(self, speed: float) -> dict[Goal, float]:
-        """Per second: seconds, metres and calories. Extend it in a subclass."""
+        """Per second: seconds, metres, calories and watt-minutes. Extend it in a subclass."""
         if speed <= 0:
-            return {Goal.TIME: 1.0, Goal.DISTANCE: 0.0, Goal.CALORIES: 0.0}
-        calories = calories_per_hour(power(speed)) / 3600
-        return {Goal.TIME: 1.0, Goal.DISTANCE: speed, Goal.CALORIES: calories}
+            return dict.fromkeys(Goal, 0.0) | {Goal.TIME: 1.0}
+        watts = power(speed)
+        return {
+            Goal.TIME: 1.0,
+            Goal.DISTANCE: speed,
+            Goal.CALORIES: calories_per_hour(watts) / 3600,
+            Goal.WATT_MINUTES: watts / 60,
+        }
 
     def _done(self, goal: Goal) -> float:
-        return {Goal.TIME: self.seconds, Goal.DISTANCE: self.metres, Goal.CALORIES: self.calories}[goal]
+        return {
+            Goal.TIME: self.seconds,
+            Goal.DISTANCE: self.metres,
+            Goal.CALORIES: self.calories,
+            Goal.WATT_MINUTES: self.watt_minutes,
+        }[goal]
 
     def _count(self, start: float, end: float) -> None:
         if self.phase is not Phase.ROWING:
@@ -206,6 +217,8 @@ class Session:
         self.seconds += duration * rates[Goal.TIME]
         self.metres += duration * rates[Goal.DISTANCE]
         self.calories += duration * rates[Goal.CALORIES]
+        # A subclass written before watt-minutes may not give this rate.
+        self.watt_minutes += duration * rates.get(Goal.WATT_MINUTES, 0.0)
         if speed > 0:
             self._last_stroke = end
             self.seconds_at_stroke = self.seconds
@@ -257,6 +270,11 @@ class Session:
         goal, amount = self.goal
         if self._done(goal) < amount - 1e-6:
             return False
-        name = {Goal.TIME: "seconds", Goal.DISTANCE: "metres", Goal.CALORIES: "calories"}[goal]
+        name = {
+            Goal.TIME: "seconds",
+            Goal.DISTANCE: "metres",
+            Goal.CALORIES: "calories",
+            Goal.WATT_MINUTES: "watt_minutes",
+        }[goal]
         setattr(self, name, float(amount))
         return True

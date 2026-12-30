@@ -17,8 +17,9 @@ Without a setting it behaves as the two monitors we had in hand. Each behaviour 
 its proof: [p. N] of the official document, [real], [shared] or [assumed], as in the
 guide. Do not take what is assumed for the behaviour of a real monitor.
 
-Not simulated: intervals (the last one programmed counts as a single goal), rest, force
-curves, heart rate belts, and the Bluetooth rowing notifications.
+Not simulated: intervals (the last one programmed counts as a single goal), rest,
+targets, heart rate belts, and the Bluetooth rowing notifications. The force curve and the
+heartbeats are those you give it.
 """
 
 from pm5_csafe.fake.links import FakeChain, FakeHid, FakeLink, FakeRadio, Fault

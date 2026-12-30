@@ -25,6 +25,10 @@ First version, 0.1.0.
 - `Monitor.program`: any workout (`Fixed`, `JustRow`, `Intervals`, `Variable`, `Stored`), over
   USB or Bluetooth. It picks the route, reads back what the monitor took, and raises
   `Locked` when the monitor wants an authorisation. `Monitor.clear` leaves OFFLINE too.
+- Workouts: free rest (`Interval(..., rest=None)`), watt-minutes, and targets (`Pace`, `Watts`,
+  `CaloriesPerHour`). Never tried on a real monitor.
+- `Monitor.progress`, `force_curve`, `heartbeats` and `machine`, and the module
+  `notifications`: strokes, splits, summary, force curve. Never tried on a real monitor.
 - `on_open`, on every link: a function called each time the link opens.
 - Simulated monitor: the stored workouts, `SET_PROGRAM` 1 to 10.
 - `UsbLink` and `BluetoothLink`: `gap` between two frames, `exchange(..., destination=)` for

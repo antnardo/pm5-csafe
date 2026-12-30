@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from enum import IntEnum
 
-from pm5_csafe.commands import Cmd, Pm, Wrapper, wrap
+from pm5_csafe.commands import Cmd, Pm, Wrapper, long, wrap
 from pm5_csafe.reply import Reply
 
 IDENTITY = bytes((Cmd.GET_VERSION, Cmd.GET_SERIAL))
@@ -32,6 +32,48 @@ FINE = wrap(Wrapper.PUBLIC, bytes((Pm.GET_WORK_TIME, Pm.GET_WORK_DISTANCE)))
 
 TAKEN = wrap(Wrapper.PUBLIC, bytes((Pm.GET_WORK_TIME, Pm.GET_WORK_DISTANCE, Pm.GET_WORKOUT_TYPE)))
 """Contents to send for ``fine`` and ``workout_type`` at once."""
+
+
+PROGRESS = wrap(
+    Wrapper.PUBLIC,
+    bytes(
+        (
+            Pm.GET_WORK_TIME,
+            Pm.GET_WORK_DISTANCE,
+            Pm.GET_WORKOUT_TYPE,
+            Pm.GET_WORKOUT_STATE,
+            Pm.GET_INTERVAL_TYPE,
+            Pm.GET_INTERVAL_COUNT,
+            Pm.GET_REST_TIME,
+        )
+    ),
+)
+"""Contents to send for ``progress``: all that the public list has on it [p. 55]."""
+
+BLOCK = 32
+"""Bytes of the force curve or of the heartbeats in one reply, at most [p. 56]."""
+FORCE = wrap(Wrapper.PUBLIC, long(Pm.GET_FORCE_PLOT, bytes((BLOCK,))))
+HEARTBEATS = wrap(Wrapper.GET_DATA, long(Pm.GET_HEARTBEATS, bytes((BLOCK,))))
+"""Contents to send for ``samples``. The first is public, the second proprietary."""
+
+MACHINE = wrap(Wrapper.GET_CONFIG, bytes((Pm.GET_BATTERY, Pm.GET_MACHINE_TYPE)))
+"""Contents to send for ``machine``: a proprietary read."""
+
+
+class IntervalType(IntEnum):
+    """[p. 102]. The names with FREE_REST: rest as long as you like."""
+
+    TIME = 0
+    DISTANCE = 1
+    REST = 2
+    TIME_FREE_REST = 3
+    DISTANCE_FREE_REST = 4
+    FREE_REST = 5
+    CALORIES = 6
+    CALORIES_FREE_REST = 7
+    WATT_MINUTES = 8
+    WATT_MINUTES_FREE_REST = 9
+    NONE = 255
 
 
 class WorkoutState(IntEnum):
@@ -93,6 +135,34 @@ class Fine:
     metres: float | None
 
 
+@dataclass(frozen=True)
+class Progress:
+    """Where the workout is. Never tried on a real monitor beyond the first three [assumed].
+
+    None: the PM did not answer that question."""
+
+    seconds: float | None
+    metres: float | None
+    """Like ``Fine``: what REMAINS on a distance goal."""
+    workout_type: int | None
+    workout_state: int | None
+    """A ``WorkoutState``."""
+    interval_type: int | None
+    """An ``IntervalType``."""
+    interval_count: int | None
+    rest: int | None
+    """As the PM sends it. The document does not say whether it counts seconds or hundredths."""
+
+
+@dataclass(frozen=True)
+class Machine:
+    """What the monitor says of itself. Never tried on a real one [assumed]."""
+
+    battery_percent: int | None
+    machine_type: int | None
+    """0 to 8 for rowers, 128 for a SkiErg, 192 and 194 for a BikeErg: the list is page 101."""
+
+
 def _little(data: bytes | None, size: int = 2) -> int | None:
     if data is None or len(data) < size:
         return None
@@ -128,6 +198,41 @@ def fine(reply: Reply) -> Fine:
 def workout_type(reply: Reply) -> int | None:
     """The kind of workout on the screen, a ``workouts.WorkoutType``."""
     return _little(reply.get(Pm.GET_WORKOUT_TYPE, Wrapper.PUBLIC), 1)
+
+
+def progress(reply: Reply) -> Progress:
+    def number(code: Pm, size: int = 1) -> int | None:
+        return _little(reply.get(code, Wrapper.PUBLIC), size)
+
+    exact = fine(reply)
+    return Progress(
+        seconds=exact.seconds,
+        metres=exact.metres,
+        workout_type=number(Pm.GET_WORKOUT_TYPE),
+        workout_state=number(Pm.GET_WORKOUT_STATE),
+        interval_type=number(Pm.GET_INTERVAL_TYPE),
+        interval_count=number(Pm.GET_INTERVAL_COUNT),
+        rest=number(Pm.GET_REST_TIME, 2),
+    )
+
+
+def samples(reply: Reply, code: Pm) -> list[int]:
+    """What ``FORCE`` or ``HEARTBEATS`` bring back, low byte first in both.
+
+    One block of the force curve (``Pm.GET_FORCE_PLOT``) or of the heartbeats
+    (``Pm.GET_HEARTBEATS``). The first byte tells how many of the 32 others count."""
+    data = reply.get(code, Wrapper.GET_DATA if code == Pm.GET_HEARTBEATS else Wrapper.PUBLIC)
+    if not data:
+        return []
+    valid = data[1 : 1 + data[0]]
+    return [int.from_bytes(valid[i : i + 2], "little") for i in range(0, len(valid) - 1, 2)]
+
+
+def machine(reply: Reply) -> Machine:
+    return Machine(
+        battery_percent=_little(reply.get(Pm.GET_BATTERY, Wrapper.GET_CONFIG), 1),
+        machine_type=_little(reply.get(Pm.GET_MACHINE_TYPE, Wrapper.GET_CONFIG), 1),
+    )
 
 
 def measurements(reply: Reply) -> Measurements:

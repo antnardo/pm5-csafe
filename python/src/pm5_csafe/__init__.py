@@ -11,11 +11,12 @@ from pm5_csafe.frame import Frame, FrameAssembler, FrameError, chunks, decode, e
 from pm5_csafe.monitor import Locked, Monitor, NotTaken, Programmed, Refused
 from pm5_csafe.programs import Fixed, Intervals, JustRow, Stored, Variable
 from pm5_csafe.reply import Item, Previous, Reply, State, Status, answers, parse
-from pm5_csafe.workouts import DisplayUnits, Goal, Interval
+from pm5_csafe.workouts import CaloriesPerHour, DisplayUnits, Goal, Interval, Pace, Watts
 
 __version__ = "0.1.0"
 
 __all__ = [
+    "CaloriesPerHour",
     "Cmd",
     "DisplayUnits",
     "Fixed",
@@ -30,6 +31,7 @@ __all__ = [
     "Locked",
     "Monitor",
     "NotTaken",
+    "Pace",
     "Pm",
     "Previous",
     "Programmed",
@@ -40,6 +42,7 @@ __all__ = [
     "Stored",
     "Units",
     "Variable",
+    "Watts",
     "Wrapper",
     "answers",
     "chunks",

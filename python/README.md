@@ -39,6 +39,7 @@ print(Monitor(FakeLink()).reset().state.name)  # READY
 | `commands`, `reply` | lay out commands, read answers |
 | `programs` | workouts as objects, for `Monitor.program` |
 | `workouts`, `readings` | frames of the workouts, measurements, notifications |
+| `notifications` | strokes, splits, summary and force curve, over Bluetooth |
 | `usb`, `bluetooth` | the two links |
 | `monitor` | the usual tasks, over any link |
 | `explain` | what each byte is for, also `python -m pm5_csafe` |

@@ -9,21 +9,24 @@ from dataclasses import dataclass
 
 from pm5_csafe import workouts
 from pm5_csafe.commands import Cmd, long
-from pm5_csafe.workouts import Goal, Interval, WorkoutType
+from pm5_csafe.workouts import Goal, Interval, Target, WorkoutType
 
 LAST_STORED = 10
 
 
 @dataclass(frozen=True)
 class Fixed:
-    """A distance, a time or a number of calories. Seconds, metres or calories."""
+    """A distance, a time, a number of calories or of watt-minutes, with an optional target.
+
+    A target takes the proprietary route: the public one has none for the PM5."""
 
     goal: Goal
     amount: int
     split: int | None = None
+    target: Target | None = None
 
     def __post_init__(self) -> None:
-        workouts.fixed(self.goal, self.amount, self.split)  # raises ValueError
+        workouts.fixed(self.goal, self.amount, self.split, self.target)  # raises ValueError
 
 
 @dataclass(frozen=True)
@@ -36,6 +39,9 @@ class Intervals:
     """The same interval, repeated until the rower stops."""
 
     interval: Interval
+
+    def __post_init__(self) -> None:
+        workouts.intervals(self.interval)  # raises ValueError
 
 
 @dataclass(frozen=True)
@@ -78,12 +84,13 @@ class Route:
 def route(workout: Workout) -> Route:
     """The public route whenever it can: it is open on both links."""
     match workout:
-        case Fixed(goal, amount, split):
+        case Fixed(goal, amount, split, target):
             kind = workouts.FIXED_TYPES[goal]
             # Firmware 39 accepts public calories and does nothing of them [real].
-            if goal is Goal.TIME or (goal is Goal.DISTANCE and amount <= workouts.PUBLIC_DISTANCE):
+            easy = goal is Goal.TIME or (goal is Goal.DISTANCE and amount <= workouts.PUBLIC_DISTANCE)
+            if easy and target is None:
                 return Route((workouts.public(goal, amount, split),), True, kind, (goal, amount))
-            return Route(tuple(workouts.fixed(goal, amount, split)), False, kind, (goal, amount))
+            return Route(tuple(workouts.fixed(goal, amount, split, target)), False, kind, (goal, amount))
         case JustRow():
             return Route(tuple(workouts.just_row()), False, WorkoutType.JUST_ROW)
         case Intervals(interval):
@@ -91,7 +98,9 @@ def route(workout: Workout) -> Route:
             return Route(tuple(workouts.intervals(interval)), False, kind)
         case Variable(sequence):
             frames = tuple(workouts.variable_intervals(sequence))
-            return Route(frames, False, WorkoutType.VARIABLE_INTERVAL)
+            free_rest = any(interval.rest is None for interval in sequence)
+            kind = WorkoutType.VARIABLE_UNDEFINED_REST if free_rest else WorkoutType.VARIABLE_INTERVAL
+            return Route(frames, False, kind)
         case Stored(number):
             return Route((stored(number),), True, None)
 

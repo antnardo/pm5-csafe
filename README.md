@@ -73,6 +73,7 @@ The library is young, and has met few monitors:
 | Python over USB: status, measurements, reset, workout of the public route, display units | firmware 39, on a rower |
 | Python over USB: workouts and intervals of the proprietary route | firmware 39, which **refused** them, with error 128 |
 | Python over Bluetooth: measurements, workouts of both routes, display units | firmware 39, on a rower |
+| Python: targets, free rest, watt-minutes, force curve, battery, notifications of strokes and splits | the simulator or the document only |
 | `Monitor.program`, stored workouts | the simulator only; the frames and their order were seen on firmware 39 |
 | Arduino library | the simulator only |
 

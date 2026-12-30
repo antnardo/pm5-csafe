@@ -5,7 +5,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from pm5_csafe import programs, readings, workouts
-from pm5_csafe.commands import Cmd
+from pm5_csafe.commands import Cmd, Pm
 from pm5_csafe.error_codes import ERRORS
 from pm5_csafe.link import Link
 from pm5_csafe.reply import Reply, State, Status
@@ -85,6 +85,8 @@ _TYPES = frozenset(workouts.WorkoutType)
 _READINGS, _READING_STEP = 11, 0.2
 """The PM still gives the previous goal for up to a second [real]: look for two."""
 _WAITS_OFFLINE = 15
+_BLOCKS = 20
+"""Of 16 numbers. A force curve has 144 at most [p. 23, Bluetooth document]."""
 _AMOUNT_GIVEN_BACK = frozenset({workouts.Goal.TIME, workouts.Goal.DISTANCE})
 _Verdict = Callable[[readings.Fine, int | None], bool]
 
@@ -115,6 +117,32 @@ class Monitor:
     def fine(self) -> readings.Fine:
         """Time to the hundredth, distance to the decimetre: see ``readings.Fine``."""
         return readings.fine(self.send(readings.FINE))
+
+    def progress(self) -> readings.Progress:
+        """Workout type and state, interval, rest: see ``readings.Progress``."""
+        return readings.progress(self.send(readings.PROGRESS))
+
+    def force_curve(self) -> list[int]:
+        """The forces of the last drive, in the unit of the PM. Read it once per stroke,
+        during the recovery: the monitor gives each number once. [assumed]"""
+        return self._samples(readings.FORCE, Pm.GET_FORCE_PLOT)
+
+    def heartbeats(self) -> list[int]:
+        """The heartbeat data recorded since the last call, by a proprietary read [assumed]."""
+        return self._samples(readings.HEARTBEATS, Pm.GET_HEARTBEATS)
+
+    def _samples(self, contents: bytes, code: Pm) -> list[int]:
+        samples: list[int] = []
+        for _ in range(_BLOCKS):
+            block = readings.samples(self.send(contents), code)
+            samples += block
+            if len(block) < readings.BLOCK // 2:
+                break
+        return samples
+
+    def machine(self) -> readings.Machine:
+        """Battery and kind of machine, by a proprietary read [assumed]."""
+        return readings.machine(self.send(readings.MACHINE))
 
     def last_error(self) -> int | None:
         """The error register. A PM5 keeps the first error there, and reading it does not
