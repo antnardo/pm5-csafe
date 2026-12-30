@@ -2,6 +2,8 @@
 
 namespace pm5 {
 
+static const uint8_t CALORIES_WORKOUT = 10;
+
 const char* name(Outcome outcome) {
   switch (outcome) {
     case Outcome::Ok: return "OK";
@@ -9,6 +11,7 @@ const char* name(Outcome outcome) {
     case Outcome::Refused: return "REFUSED";
     case Outcome::WrongValue: return "WRONG_VALUE";
     case Outcome::NotInUse: return "NOT_IN_USE";
+    case Outcome::NotTaken: return "NOT_TAKEN";
   }
   return "?";
 }
@@ -65,11 +68,29 @@ Outcome Monitor::startPublic(Goal goal, uint32_t amount, uint32_t split) {
   Outcome outcome = reset();
   if (outcome == Outcome::Ok) outcome = send(workout);
   if (outcome == Outcome::Ok) outcome = sendShort(cmd::GO_IN_USE);
-  if (outcome != Outcome::Ok || reply_.status.state() == State::InUse) return outcome;
-  // Seen in another project: GO_IDLE and GO_IN_USE together succeed then.
-  outcome = sendShort(cmd::GO_IDLE, cmd::GO_IN_USE);
-  if (outcome != Outcome::Ok || reply_.status.state() == State::InUse) return outcome;
-  return Outcome::NotInUse;
+  if (outcome == Outcome::Ok && reply_.status.state() != State::InUse) {
+    // Seen in another project: GO_IDLE and GO_IN_USE together succeed then.
+    outcome = sendShort(cmd::GO_IDLE, cmd::GO_IN_USE);
+    if (outcome == Outcome::Ok && reply_.status.state() != State::InUse) return Outcome::NotInUse;
+  }
+  if (outcome != Outcome::Ok || goal != Goal::Calories) return outcome;
+  return checkCalories();
+}
+
+// The type follows GO_IN_USE by up to a second. Ten questions take two over Bluetooth.
+Outcome Monitor::checkCalories() {
+  Item item;
+  for (int question = 0; question < 10; question++) {
+    contents_.clear();
+    contents_.open(wrapper::PUBLIC).command(pm::GET_WORKOUT_TYPE).close();
+    Outcome outcome = send(contents_);
+    if (outcome != Outcome::Ok) return outcome;
+    if (reply_.get(pm::GET_WORKOUT_TYPE, item, wrapper::PUBLIC) && item.length > 0 &&
+        item.data[0] == CALORIES_WORKOUT) {
+      return Outcome::Ok;
+    }
+  }
+  return Outcome::NotTaken;
 }
 
 Outcome Monitor::show(DisplayUnits units) {

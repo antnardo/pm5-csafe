@@ -52,7 +52,12 @@ inline bool isWrapper(uint8_t code) {
 }
 
 // Does this command answer with its code alone, without a byte count?
-inline bool isBare(uint8_t code, bool wrapped) {
+inline bool isBare(uint8_t code, uint8_t inWrapper) {
+  bool wrapped = inWrapper != wrapper::NONE;
+  // Three proprietary writes return data: a result, or a number of bytes written.
+  if (wrapped && inWrapper != wrapper::PUBLIC && (code == 0x1A || code == 0x34 || code == 0x36)) {
+    return false;
+  }
   if (wrapped) return code < 0x50 || (code >= 0xD0 && code <= 0xD9) || code == 0xE0 || code == 0xE1;
   return code < 0x80 && !isWrapper(code) && code != cmd::GET_CAPABILITIES;
 }

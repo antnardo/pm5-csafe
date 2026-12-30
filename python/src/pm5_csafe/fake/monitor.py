@@ -82,6 +82,8 @@ class Quirks:
     public project, never by us [assumed]."""
     refuses_proprietary_workouts: bool = False
     """Workouts of the proprietary route need a licence: error 128, on our monitors [real]."""
+    ignores_public_calories: bool = False
+    """A public calorie goal is accepted, and the workout before stays: firmware 39 [real]."""
     strict_screen: bool = False
     """Unknown display units are refused. Our monitors accept them [real]."""
 
@@ -364,6 +366,8 @@ class FakePm5:
             raise Refusal(previous=Previous.BAD)  # [assumed]
         elif code == Cmd.SET_PROGRAM and self._wanted is not None:
             self.check_goal(*self._wanted, _LIMITS[self._wanted[0]])
+            if self._wanted[0] is Goal.CALORIES and self.quirks.ignores_public_calories:
+                return
             self.workout_type = _TYPES[self._wanted[0]]
             self.set_goal(self._wanted)
 

@@ -23,7 +23,7 @@ from typing import Any, Protocol, Self
 from pm5_csafe.commands import Cmd
 from pm5_csafe.frame import FrameAssembler, FrameError, chunks, encode
 from pm5_csafe.link import LinkBase, Trace
-from pm5_csafe.reply import Reply, answers, parse
+from pm5_csafe.reply import Reply, answers, answers_or_skips, parse
 
 
 def uuid(short: int) -> str:
@@ -40,6 +40,7 @@ SAMPLE_RATE = uuid(0x0034)
 ADDITIONAL_STROKE = uuid(0x0036)
 
 FRAME_GAP = 0.05
+"""Seconds between two frames."""
 POLL_STEP = 0.02
 PROBES = (Cmd.GET_VERSION, Cmd.GET_SERIAL, Cmd.GET_CADENCE)
 
@@ -67,15 +68,19 @@ def name_matches(advertised: str | None, wanted: str) -> bool:
 async def _bleak_connect(name: str, on_disconnect: Callable[[Any], None]) -> Client:
     try:
         from bleak import BleakClient, BleakScanner
+        from bleak.exc import BleakError
     except ImportError as error:
         raise RuntimeError('bleak is missing: pip install "pm5-csafe[bluetooth]"') from error
-    device = await BleakScanner.find_device_by_filter(
-        lambda d, seen: name_matches(seen.local_name or d.name, name), timeout=10.0
-    )
-    if device is None:
-        raise RuntimeError(f"no PM5 named {name!r}: is its Connect screen open, is a phone holding it?")
-    client: Client = BleakClient(device, disconnected_callback=on_disconnect)
-    await client.connect()  # type: ignore[attr-defined]
+    try:
+        device = await BleakScanner.find_device_by_filter(
+            lambda d, seen: name_matches(seen.local_name or d.name, name), timeout=10.0
+        )
+        if device is None:
+            raise RuntimeError(f"no PM5 named {name!r}: is its Connect screen open, is a phone holding it?")
+        client: Client = BleakClient(device, disconnected_callback=on_disconnect)
+        await client.connect()  # type: ignore[attr-defined]
+    except BleakError as error:
+        raise ConnectionError(f"Bluetooth is not available, is it on and allowed? {error}") from error
     return client
 
 
@@ -83,7 +88,8 @@ class BluetoothLink(LinkBase):
     """A PM5 over Bluetooth, chosen by the number it shows on its Connect screen.
 
     ``notifications=False`` reads the value of 0x0022 again and again instead of
-    subscribing to it, which is the only way the official document describes.
+    subscribing to it, which is the only way the official document describes. ``gap``: seconds
+    between two frames.
     """
 
     def __init__(
@@ -93,6 +99,7 @@ class BluetoothLink(LinkBase):
         notifications: bool = True,
         trace: Trace | None = None,
         connect: Connect = _bleak_connect,
+        gap: float = FRAME_GAP,
     ) -> None:
         super().__init__(trace)
         if not name.strip():
@@ -101,6 +108,7 @@ class BluetoothLink(LinkBase):
         self._timeout = timeout
         self._notifications = notifications
         self._connect = connect
+        self._gap = gap
         self._loop: asyncio.AbstractEventLoop | None = None
         self._thread: threading.Thread | None = None
         self._client: Client | None = None
@@ -148,10 +156,18 @@ class BluetoothLink(LinkBase):
             self._loop.close()
             self._loop = self._thread = None
 
-    def exchange(self, contents: bytes) -> Reply:
+    def exchange(self, contents: bytes, destination: int | None = None) -> Reply:
+        """``destination``: an address, for an extended frame."""
         if self._client is None:
             raise RuntimeError("the link is not open")
-        return self._run(self._exchange(contents))
+        return self._run(self._exchange(contents, destination))
+
+    def send_raw(self, frame: bytes) -> None:
+        """Send a frame as it is, wrong ones included, without waiting for a reply."""
+        if self._client is None:
+            raise RuntimeError("the link is not open")
+        self._in_step = False
+        self._run(self._write(frame))
 
     def subscribe(self, characteristic: str, callback: Callable[[bytes], None]) -> None:
         """Receive a rowing characteristic. The callback runs in the link's thread."""
@@ -203,7 +219,7 @@ class BluetoothLink(LinkBase):
         for frame in self._assembler.feed(bytes(piece)):
             self._frames.put_nowait(frame)
 
-    async def _exchange(self, contents: bytes) -> Reply:
+    async def _exchange(self, contents: bytes, destination: int | None) -> Reply:
         if not self._in_step:
             self.probes += 1
             free = [p for p in PROBES if p not in self._pending]
@@ -211,30 +227,34 @@ class BluetoothLink(LinkBase):
                 self._pending.clear()
                 free = list(PROBES)
             await self._ask(bytes((free[0],)), probe=True)
-        return await self._ask(contents)
+        return await self._ask(contents, destination=destination)
 
-    async def _ask(self, contents: bytes, probe: bool = False) -> Reply:
+    async def _ask(self, contents: bytes, probe: bool = False, destination: int | None = None) -> Reply:
         while not self._frames.empty():  # arrived before the question
-            if self._frames.get_nowait() is None:
+            early = self._frames.get_nowait()
+            if early is None:
                 raise ConnectionError("the PM5 disconnected")
-            self.discarded += 1
+            self._discard(early)
         self._in_step = False  # until proof of the contrary
         self._pending.update(contents)
-        await self._write(encode(contents))
+        await self._write(encode(contents, destination))
         deadline = time.monotonic() + self._timeout
         while (frame := await self._next_frame(deadline)) is not None:
             try:
                 reply = parse(frame)
             except FrameError:
                 self.invalid += 1
+                self._note("?", frame)
                 continue
             if probe:
                 # A refusal names no command: it may be about an older frame.
                 ours = reply.status.accepted and answers(reply, contents)
+            elif self._toggle is None:  # nothing tells an older reply: it must name the commands
+                ours = answers(reply, contents)
             else:
-                ours = answers(reply, contents, self._toggle)
+                ours = answers_or_skips(reply, contents, self._toggle)
             if not ours:
-                self.discarded += 1
+                self._discard(frame)
                 continue
             self._toggle = reply.status.toggle
             self._in_step = True
@@ -242,10 +262,14 @@ class BluetoothLink(LinkBase):
             return reply
         raise TimeoutError("no reply from the PM5")
 
+    def _discard(self, frame: bytes) -> None:
+        self.discarded += 1
+        self._note("x", frame)
+
     async def _write(self, frame: bytes) -> None:
         if not self._connected or self._client is None:
             raise ConnectionError("the PM5 disconnected")
-        wait = self._last_write + FRAME_GAP - time.monotonic()
+        wait = self._last_write + self._gap - time.monotonic()
         if wait > 0:
             await asyncio.sleep(wait)
         for piece in chunks(frame):

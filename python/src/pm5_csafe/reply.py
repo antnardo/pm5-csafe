@@ -4,16 +4,20 @@ A read returns ``code count data``. A write returns its code ALONE, without a co
 A state command such as RESET, or a refused frame, returns nothing but the status.
 """
 
+import contextlib
+from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import IntEnum
 
 from pm5_csafe.commands import (
     FIRST_LONG_READ,
     LAST_STATE_COMMAND,
+    LONG_WRITES_WITH_DATA,
     SHORT,
     SHORT_WRITES,
     WRAPPERS,
     Cmd,
+    Wrapper,
     split,
 )
 from pm5_csafe.frame import FrameError, decode
@@ -92,9 +96,11 @@ class Reply:
         return None
 
 
-def _is_bare(code: int, wrapped: bool) -> bool:
+def _is_bare(code: int, wrapper: int | None) -> bool:
     """Does this command answer with its code alone?"""
-    if wrapped:
+    if wrapper is not None:
+        if wrapper != Wrapper.PUBLIC and code in LONG_WRITES_WITH_DATA:
+            return False
         return code < FIRST_LONG_READ or code in SHORT_WRITES
     return code < SHORT and code not in WRAPPERS and code != Cmd.GET_CAPABILITIES
 
@@ -104,7 +110,7 @@ def _items(data: bytes, wrapper: int | None) -> list[Item]:
     i = 0
     while i < len(data):
         code = data[i]
-        if _is_bare(code, wrapper is not None):
+        if _is_bare(code, wrapper):
             items.append(Item(code, b"", wrapper))
             i += 1
             continue
@@ -131,19 +137,25 @@ def parse(raw: bytes) -> Reply:
     return parse_contents(decode(raw).contents)
 
 
+def _whole(contents: bytes) -> Iterator[tuple[int, bytes]]:
+    """The commands that are whole. One cut short ends the list: the frame was sent."""
+    with contextlib.suppress(ValueError):
+        yield from split(contents)
+
+
 def _requested(contents: bytes) -> tuple[set[tuple[int | None, int]], set[tuple[int | None, int]]]:
     """(codes that must come back with data, every code that may come back)."""
     reads: set[tuple[int | None, int]] = set()
     known: set[tuple[int | None, int]] = set()
-    for code, data in split(contents):
+    for code, data in _whole(contents):
         if code in WRAPPERS:
-            for sub, _ in split(data):
+            for sub, _ in _whole(data):
                 known.add((code, sub))
-                if not _is_bare(sub, True):
+                if not _is_bare(sub, code):
                     reads.add((code, sub))
         else:
             known.add((None, code))
-            if not _is_bare(code, False) and not SHORT <= code <= LAST_STATE_COMMAND:
+            if not _is_bare(code, None) and not SHORT <= code <= LAST_STATE_COMMAND:
                 reads.add((None, code))
     return reads, known
 
@@ -170,3 +182,16 @@ def answers(reply: Reply, contents: bytes, previous_toggle: bool | None = None) 
     if reads:
         return bool(reads & returned)
     return returned <= known
+
+
+def answers_or_skips(reply: Reply, contents: bytes, previous_toggle: bool | None = None) -> bool:
+    """``answers``, or the lone status a PM returns when it knows none of the commands.
+
+    A real PM5 skips an unknown command and says that all is well. Such a reply names
+    nothing: use this only when an older reply cannot be taken for it, because the queue was
+    emptied first or because bit 7 is checked."""
+    if answers(reply, contents, previous_toggle):
+        return True
+    if bytes(contents) == _RESET_ALONE:
+        return False
+    return not reply.items and answers(reply, bytes((Cmd.GET_STATUS,)), previous_toggle)

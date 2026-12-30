@@ -103,6 +103,8 @@ WRAPPERS = frozenset(Wrapper)
 FIRST_LONG_READ = 0x50
 # Inside a wrapper, these short commands are writes: they return no data.
 SHORT_WRITES = frozenset({*range(0xD0, 0xDA), 0xE0, 0xE1})
+# And these long writes do return data, after a byte count: a result, or bytes written.
+LONG_WRITES_WITH_DATA = frozenset({0x1A, 0x34, 0x36})
 # RESET to BAD_ID and GET_STATUS answer with the status byte alone.
 LAST_STATE_COMMAND = 0x88
 

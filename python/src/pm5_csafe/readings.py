@@ -30,6 +30,10 @@ FINE = wrap(Wrapper.PUBLIC, bytes((Pm.GET_WORK_TIME, Pm.GET_WORK_DISTANCE)))
 """Contents to send for ``fine``."""
 
 
+TAKEN = wrap(Wrapper.PUBLIC, bytes((Pm.GET_WORK_TIME, Pm.GET_WORK_DISTANCE, Pm.GET_WORKOUT_TYPE)))
+"""Contents to send for ``fine`` and ``workout_type`` at once."""
+
+
 class WorkoutState(IntEnum):
     WAIT_TO_BEGIN = 0
     ROWING = 1
@@ -119,6 +123,11 @@ def fine(reply: Reply) -> Fine:
     clock = _with_fraction(reply.get(Pm.GET_WORK_TIME, Wrapper.PUBLIC))
     distance = _with_fraction(reply.get(Pm.GET_WORK_DISTANCE, Wrapper.PUBLIC))
     return Fine(None if clock is None else clock / 100, None if distance is None else distance / 10)
+
+
+def workout_type(reply: Reply) -> int | None:
+    """The kind of workout on the screen, a ``workouts.WorkoutType``."""
+    return _little(reply.get(Pm.GET_WORKOUT_TYPE, Wrapper.PUBLIC), 1)
 
 
 def measurements(reply: Reply) -> Measurements:

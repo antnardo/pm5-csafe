@@ -56,6 +56,18 @@ static void insistsWhenTheStateDoesNotFollow() {
   CHECK(Monitor(stubborn).startPublic(Goal::Distance, 2000) == Outcome::NotInUse);
 }
 
+static void caloriesAcceptedButIgnoredAreNotASuccess() {
+  std::vector<Bytes> replies = {{0xB1}, {0x01}, {0x81}, {0x05}};
+  std::vector<Bytes> late = replies;
+  for (int i = 0; i < 10; i++) replies.push_back({0x85, 0x1A, 0x03, 0x89, 0x01, 0x03});
+  Script link(replies);
+  CHECK(Monitor(link).startPublic(Goal::Calories, 50) == Outcome::NotTaken);
+  late.push_back({0x85, 0x1A, 0x03, 0x89, 0x01, 0x03});
+  late.push_back({0x05, 0x1A, 0x03, 0x89, 0x01, 0x0A});
+  Script taken(late);
+  CHECK(Monitor(taken).startPublic(Goal::Calories, 50) == Outcome::Ok);
+}
+
 static void namesTheCauseOfARefusal() {
   Script link({{0xB1}, {0x01}, {0x91}, {0x01, 0x1A, 0x04, 0xC9, 0x02, 0x41, 0x00}});
   Monitor monitor(link);
@@ -93,6 +105,7 @@ int main() {
   resetReportsSilence();
   startsAPublicWorkout();
   insistsWhenTheStateDoesNotFollow();
+  caloriesAcceptedButIgnoredAreNotASuccess();
   namesTheCauseOfARefusal();
   sendsNothingForAWrongValue();
   readsFine();

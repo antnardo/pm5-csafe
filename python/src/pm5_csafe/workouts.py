@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 
 from pm5_csafe.commands import Cmd, Pm, Units, Wrapper, long, pack, wrap
+from pm5_csafe.commands import split as split_commands
 
 
 class Goal(IntEnum):
@@ -128,8 +129,8 @@ def public(goal: Goal, amount: int, split: int | None = None) -> bytes:
     limits = _FIXED_LIMITS | {Goal.DISTANCE: (100, 50_000)}
     _check(goal, amount, limits)
     if goal is Goal.CALORIES:
-        # The public split has no calorie form, so none is sent. What a PM5 then does with
-        # the split it remembers from the workout before is unknown.
+        # The public split has no calorie form, so none is sent. Firmware 39 accepts the goal
+        # and keeps the workout before [real]: read back what it took.
         if split is not None:
             raise ValueError("the public route has no calorie split")
         return long(Cmd.SET_CALORIE_GOAL, amount.to_bytes(2, "little")) + long(Cmd.SET_PROGRAM, bytes(2))
@@ -144,6 +145,18 @@ def public(goal: Goal, amount: int, split: int | None = None) -> bytes:
         long(Pm.SET_SPLIT_DURATION, bytes((goal,)) + size.to_bytes(4, "little")),
     )
     return head + middle + long(Cmd.SET_PROGRAM, bytes(2))
+
+
+def public_goal(contents: bytes) -> tuple[Goal, int] | None:
+    """The goal in contents made by ``public``, None when they carry none."""
+    for code, data in split_commands(contents):
+        if code == Cmd.SET_TIME_GOAL and len(data) == 3:
+            return Goal.TIME, data[0] * 3600 + data[1] * 60 + data[2]
+        if code == Cmd.SET_DISTANCE_GOAL and len(data) == 3 and data[2] == Units.METRES:
+            return Goal.DISTANCE, int.from_bytes(data[:2], "little")
+        if code == Cmd.SET_CALORIE_GOAL and len(data) == 2:
+            return Goal.CALORIES, int.from_bytes(data, "little")
+    return None
 
 
 # ── proprietary route ─────────────────────────────────────────────────────────

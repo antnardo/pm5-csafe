@@ -6,7 +6,8 @@ from typing import Protocol, Self
 from pm5_csafe.reply import Reply
 
 Trace = Callable[[str, bytes], None]
-"""Called with ``">"`` for bytes sent, ``"<"`` for bytes received."""
+"""Called with ``">"`` for bytes sent, ``"<"`` for bytes received, as they pass. Then with
+``"x"`` for a whole frame that did not answer the question, ``"?"`` for a damaged one."""
 
 
 class Link(Protocol):

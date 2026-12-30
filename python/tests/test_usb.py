@@ -99,3 +99,52 @@ def test_a_monitor_held_by_another_program_is_named_as_such() -> None:
     hid.open_path = busy  # type: ignore[method-assign]
     with pytest.raises(RuntimeError, match="another program"):
         UsbLink(hid=hid).open()
+
+
+def test_a_command_the_monitor_does_not_know_is_answered_by_a_lone_status() -> None:
+    """A real PM5 skips it and says that all is well: that is a reply, not a silence."""
+    with UsbLink(hid=FakeHid(), timeout=0.05) as link:
+        reply = link.exchange(b"\xaa")
+    assert reply.status.accepted
+    assert reply.items == ()
+
+
+def test_the_gap_asked_for_is_kept_between_answered_frames() -> None:
+    clock = Clock()
+    with UsbLink(hid=FakeHid(), clock=clock, sleep=clock.sleep, gap=0.025) as link:
+        link.exchange(STATUS)
+        assert clock.slept == []
+        link.exchange(STATUS)
+    assert len(clock.slept) == 1
+    assert 0 < clock.slept[0] <= 0.025
+
+
+def test_a_wrong_frame_leaves_as_it_is_and_gets_no_reply() -> None:
+    hid = FakeHid()
+    with UsbLink(hid=hid) as link:
+        link.send_raw(bytes.fromhex("F1 81 00 F2"))
+        assert link.listen(silence=0.01) == []
+        assert hid.written[0][:5] == bytes.fromhex("02 F1 81 00 F2")
+        link.send_raw(encode(STATUS))
+        assert [r[:5] for r in link.listen(silence=0.01)] == [bytes.fromhex("02 F1 81 81 F2")]
+
+
+def test_an_extended_frame_reaches_the_address() -> None:
+    hid = FakeHid()
+    with UsbLink(hid=hid) as link:
+        assert link.exchange(STATUS, destination=0xFD).status.accepted
+    assert hid.written[0][:7] == bytes.fromhex("02 F0 FD 00 80 80 F2")
+
+
+def test_the_trace_tells_what_was_thrown_away() -> None:
+    hid, seen = FakeHid(), []
+    with UsbLink(hid=hid, trace=lambda way, _: seen.append(way)) as link:
+        original = hid.write
+
+        def write(data: bytes) -> int:
+            hid.to_read += [report("81 A0 03 00 00 05"), b"\x02" + bytes.fromhex("F1 81 00 F2")]
+            return original(data)
+
+        hid.write = write  # type: ignore[method-assign]
+        link.exchange(b"\xa1")
+    assert seen == [">", "<", "x", "<", "?", "<"]

@@ -72,6 +72,9 @@ it returns the previous one.
    the same if this one is a refusal; always 1 after RESET **[real]**, and
 2. the codes it returns are among those you sent.
 
+A command the monitor does not know is skipped: the reply is then the status alone, without
+any code **[real]**. Rule 1 is all that tells it from an older one.
+
 ```text
 > F1 86 86 F2      GO_FINISHED
 < F1 11 11 F2      11: bit 7 = 0 as before, REJECTED. no workout to end

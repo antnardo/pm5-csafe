@@ -140,3 +140,31 @@ def test_subscribe_and_sample_rate() -> None:
         with pytest.raises(ValueError, match="0 to 3"):
             link.set_sample_rate(4)
     assert ("subscribe", GENERAL_STATUS.encode()) in radio.operations
+
+
+def test_a_command_the_monitor_does_not_know_is_answered_by_a_lone_status() -> None:
+    with connected(FakeRadio()) as link:
+        with pytest.raises(TimeoutError):
+            link.exchange(b"\xaa")  # the first frame: the status could be an older one
+        link.exchange(STATUS)
+        assert link.exchange(b"\xaa").items == ()
+
+
+def test_a_wrong_frame_leaves_as_it_is_and_the_next_exchange_finds_its_bearings() -> None:
+    radio = FakeRadio()
+    with connected(radio) as link:
+        link.send_raw(bytes.fromhex("F1 81 00 F2"))
+        assert link.exchange(STATUS).status.accepted
+        assert link.probes == 1
+    assert ("write", bytes.fromhex("F1 81 00 F2")) in radio.operations
+
+
+def test_bluetooth_switched_off_is_a_lost_connection(monkeypatch: pytest.MonkeyPatch) -> None:
+    bleak = pytest.importorskip("bleak")
+
+    async def off(*_: object, **__: object) -> None:
+        raise bleak.exc.BleakError("Bluetooth device is turned off")
+
+    monkeypatch.setattr(bleak.BleakScanner, "find_device_by_filter", off)
+    with pytest.raises(ConnectionError, match="is it on and allowed"):
+        BluetoothLink("430000000").open()

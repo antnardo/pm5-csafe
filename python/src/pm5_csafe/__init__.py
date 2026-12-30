@@ -8,7 +8,7 @@ Unofficial project, not affiliated with Concept2.
 
 from pm5_csafe.commands import Cmd, Pm, Units, Wrapper, long, pack, wrap
 from pm5_csafe.frame import Frame, FrameAssembler, FrameError, chunks, decode, encode
-from pm5_csafe.monitor import Monitor, Refused
+from pm5_csafe.monitor import Monitor, NotTaken, Refused
 from pm5_csafe.reply import Item, Previous, Reply, State, Status, answers, parse
 from pm5_csafe.workouts import DisplayUnits, Goal, Interval
 
@@ -24,6 +24,7 @@ __all__ = [
     "Interval",
     "Item",
     "Monitor",
+    "NotTaken",
     "Pm",
     "Previous",
     "Refused",

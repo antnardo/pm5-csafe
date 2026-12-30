@@ -13,7 +13,7 @@ class Link {
   virtual ~Link() {}
 };
 
-enum class Outcome : uint8_t { Ok, NoReply, Refused, WrongValue, NotInUse };
+enum class Outcome : uint8_t { Ok, NoReply, Refused, WrongValue, NotInUse, NotTaken };
 const char* name(Outcome outcome);
 
 class Monitor {
@@ -33,6 +33,8 @@ class Monitor {
   Outcome reset();
 
   // Reset, goal and split, then GO_IN_USE. After Refused, lastError() names the cause.
+  // NotTaken: calories were accepted and another workout stays, as firmware 39 does.
+  // For a distance or a time, compare fine() with the goal.
   Outcome startPublic(Goal goal, uint32_t amount, uint32_t split = 0);
 
   // One frame of a proprietary workout, display units, or anything else.
@@ -46,6 +48,7 @@ class Monitor {
   Status lastStatus() const { return reply_.status; }
 
  private:
+  Outcome checkCalories();
   Outcome sendShort(uint8_t first, uint8_t second = 0);
   Link& link_;
   Contents contents_;

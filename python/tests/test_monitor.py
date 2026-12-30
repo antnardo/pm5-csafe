@@ -2,8 +2,8 @@ from typing import Any
 
 import pytest
 
-from pm5_csafe import Goal, Monitor, Refused
-from pm5_csafe.fake import FakeLink, FakePm5
+from pm5_csafe import Goal, Monitor, NotTaken, Refused
+from pm5_csafe.fake import FakeLink, FakePm5, Quirks
 from pm5_csafe.reply import State
 from pm5_csafe.workouts import DisplayUnits, Interval, intervals, public, variable_intervals
 
@@ -60,7 +60,7 @@ def test_insists_once_when_the_state_does_not_follow(monkeypatch: pytest.MonkeyP
 
     monkeypatch.setattr(erg.pm, "process", stubborn)
     assert erg.monitor.start_public(public(Goal.TIME, 1200)).state is State.IN_USE
-    assert erg.sent[-1] == "F1 82 85 07 F2"
+    assert "F1 82 85 07 F2" in erg.sent
 
 
 def test_intervals_leave_the_screen_a_second() -> None:
@@ -106,3 +106,30 @@ def test_measurements_and_identity() -> None:
     identity = erg.monitor.identity()
     assert identity is not None
     assert (identity.model, identity.serial) == (5, "430000000")
+
+
+def test_calories_accepted_but_ignored_are_not_a_success() -> None:
+    """What firmware 39 does by the public route."""
+    erg = Recorder(quirks=Quirks(ignores_public_calories=True))
+    with pytest.raises(NotTaken, match=r"not taken.*workout type JUST_ROW"):
+        erg.monitor.start_public(public(Goal.CALORIES, 50))
+    assert sum(erg.slept) == pytest.approx(4.0)  # two tries of two seconds
+
+
+def test_calories_taken_are_a_success() -> None:
+    assert Recorder().monitor.start_public(public(Goal.CALORIES, 50)).state is State.IN_USE
+
+
+def test_the_old_count_is_cured_by_a_second_try() -> None:
+    erg = Recorder(quirks=Quirks(keeps_old_count=True))
+    erg.monitor.start_public(public(Goal.DISTANCE, 500))
+    erg.pm.row(seconds=20, metres=73)
+    erg.monitor.start_public(public(Goal.DISTANCE, 1000))
+    assert erg.monitor.fine().metres == 1000
+
+
+def test_a_monitor_that_reads_nothing_back_is_named_as_such(monkeypatch: pytest.MonkeyPatch) -> None:
+    erg = Recorder()
+    monkeypatch.setattr(erg.pm, "_wrapped_read", lambda code, order: None)
+    with pytest.raises(NotTaken, match="does not say"):
+        erg.monitor.start_public(public(Goal.TIME, 60))

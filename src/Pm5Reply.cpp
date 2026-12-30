@@ -38,7 +38,7 @@ bool readItem(const uint8_t* data, size_t end, size_t& i, uint8_t inWrapper, Ite
   item.code = data[i];
   item.data = nullptr;
   item.length = 0;
-  if (isBare(item.code, inWrapper != wrapper::NONE)) {
+  if (isBare(item.code, inWrapper)) {
     i++;
     return true;
   }
@@ -142,18 +142,19 @@ bool nextAsked(const uint8_t* sent, size_t length, size_t rank, Asked& out) {
     if (end > length) return false;
     if (!isWrapper(code)) {
       if (seen++ == rank) {
-        out = {wrapper::NONE, code, !isBare(code, false)};
+        out = {wrapper::NONE, code, !isBare(code, wrapper::NONE)};
         return true;
       }
     } else {
       size_t j = i + 2;
       while (j < end) {
         uint8_t sub = sent[j];
+        if (sub < 0x80 && (j + 1 >= end || j + 2 + sent[j + 1] > end)) break;  // cut short
         if (seen++ == rank) {
-          out = {code, sub, !isBare(sub, true)};
+          out = {code, sub, !isBare(sub, code)};
           return true;
         }
-        j += sub >= 0x80 || j + 1 >= end ? 1 : 2 + sent[j + 1];
+        j += sub >= 0x80 ? 1 : 2 + sent[j + 1];
       }
     }
     i = end;

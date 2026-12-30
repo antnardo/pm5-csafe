@@ -47,19 +47,25 @@ def test_the_direct_link_too_needs_a_monitor_that_accepts_standard_frames() -> N
 # ── from one workout to the next ──────────────────────────────────────────────
 
 
+def program_once(pm: FakePm5, contents: bytes) -> None:
+    """Without the second try of ``Monitor.start_public``, which hides an old count."""
+    for frame in (b"\x86", b"\x81", contents, b"\x85"):
+        pm.process(frame)
+
+
 def test_an_old_count_goes_on_with_the_new_goal_and_only_once() -> None:
     pm = FakePm5(quirks=Quirks(keeps_old_count=True))
     monitor = Monitor(FakeLink(pm))
-    monitor.start_public(public(Goal.DISTANCE, 500))
+    program_once(pm, public(Goal.DISTANCE, 500))
     pm.row(seconds=100, metres=500)
     assert pm.state is State.FINISHED
 
-    monitor.start_public(public(Goal.DISTANCE, 1000))
+    program_once(pm, public(Goal.DISTANCE, 1000))
     assert (pm.state, pm.metres) == (State.IN_USE, 500)
     pm.row(seconds=20, metres=100)
     assert (pm.metres, monitor.fine().metres) == (pytest.approx(600), 400)
 
-    monitor.start_public(public(Goal.DISTANCE, 1000))
+    program_once(pm, public(Goal.DISTANCE, 1000))
     assert (pm.metres, pm.seconds) == (0, 0)
     pm.row(seconds=20, metres=100)
     assert pm.metres == pytest.approx(100)

@@ -50,6 +50,11 @@ reply	85 1A 07 C9 02 41 00 05 A3 00	1 OK 5 | 1A:C9=4100 | 1A:05= | 1A:A3=	by han
 reply	85 76 01 D0	1 OK 5 | 76:D0=	by hand: a short write
 reply	85 A1 03 D0	error length	by hand
 reply	85 1A 02 C9 02	error length	by hand
+reply	81 7E 03 1A 01 01	1 OK 1 | 7E:1A=01	seen by another team: a write that returns its result
+reply	81 1A 01 34	1 OK 1 | 1A:34=	by hand: not in the public wrapper
+answers	-|1A 05 01|81	yes	by hand: the question itself is cut short
+answers	-|1A 02 A0 05|81 1A 05 A0 03 00 00 05	yes	by hand: a whole read, then a command cut short
+answers	-|7E 03 1A 01 00|81 7E 03 1A 01 01	yes	by hand: a write that returns its result
 answers	-|80|01	yes	by hand
 answers	0|80|01	no	by hand: bit 7 has not changed
 answers	0|80|81	yes	by hand

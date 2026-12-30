@@ -23,6 +23,11 @@ First version, 0.1.0.
   the delays between states, calories, `Quirks`, several monitors and addresses
   (`FakeChain`), and methods to redefine for the commands it does not know.
 
+- `UsbLink` and `BluetoothLink`: `gap` between two frames, `exchange(..., destination=)` for
+  extended frames, `send_raw` to send a wrong frame on purpose, and `UsbLink.listen`.
+- The trace names the frames thrown away: `"x"` answers another question, `"?"` is damaged.
+- `Quirks.ignores_public_calories`.
+
 ### Changed
 
 - `FakePm5`: `seconds`, `metres`, `calories`, `pace_per_500m`, `strokes_per_minute`, `watts`
@@ -35,6 +40,14 @@ First version, 0.1.0.
 
 ### Fixed
 
+- `Monitor.start_public` reads back what the monitor took, and raises `NotTaken` when it
+  accepted a workout and shows another one. A calorie goal used to look like a success.
+  In Arduino, `startPublic` returns `Outcome::NotTaken` for calories.
+- A proprietary write that returns a result (`7E 03 1A 01 01`) was read as three bare
+  acknowledgements, in both languages.
+- `answers` raised `ValueError` on a question cut short.
+- A command the monitor does not know, answered by a lone status, ended in a timeout.
+- Bluetooth switched off or not allowed raises `ConnectionError`, not an error of `bleak`.
 - Simulated monitor: replies to public writes, replies to refused frames, the error register
   and the fine time as two real monitors give them.
 - Bluetooth: a refusal keeps bit 7 as it was on a real PM5. It was dropped as an old reply,
