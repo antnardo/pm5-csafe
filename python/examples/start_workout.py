@@ -7,7 +7,8 @@
      24 02 00 00             SET_PROGRAM: take what was just configured
 > F1 85 85 F2                GO_IN_USE: show the workout, ready to row
 
-Never seen on a real monitor by the authors: see "What is proven" in the guide.
+The public route has run on real monitors (firmware 39); the library's own Bluetooth link
+has only met the simulator. See "What is proven" in the guide.
 """
 
 from _common import link
@@ -16,6 +17,8 @@ from pm5_csafe.workouts import public
 
 distance = public(Goal.DISTANCE, 2000, split=500)
 time = public(Goal.TIME, 20 * 60)  # the default split: 5 minutes
+# A calorie goal is accepted but not honoured by the public route on firmware 39: the
+# monitor keeps the previous workout. Read the type back, or use the proprietary route.
 calories = public(Goal.CALORIES, 100)
 
 with link(__doc__) as erg:

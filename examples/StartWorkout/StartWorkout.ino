@@ -9,7 +9,8 @@
 //
 // This frame is 21 bytes long: the link sends it in two writes, 20 bytes then 1.
 //
-// Never seen on a real monitor by the authors: see "What is proven" in the guide.
+// The public route has run on real monitors (firmware 39); the library's own Bluetooth
+// link has only met the simulator. See "What is proven" in the guide.
 #include <ArduinoBLE.h>
 #include <Pm5Csafe.h>
 #include <Pm5Bluetooth.h>
@@ -34,7 +35,8 @@ void setup() {
   }
   while (!bluetooth.connect(PM5_NAME)) Serial.println("looking for the PM5...");
   pm5::Outcome outcome = monitor.startPublic(pm5::Goal::Distance, 2000, 500);
-  // Also: startPublic(pm5::Goal::Time, 20 * 60) and startPublic(pm5::Goal::Calories, 100).
+  // Also: startPublic(pm5::Goal::Time, 20 * 60). A calorie goal (Goal::Calories, 100) is
+  // accepted but not honoured by the public route on firmware 39: see the guide.
   Serial.printf("workout: %s\n", pm5::name(outcome));
 }
 
